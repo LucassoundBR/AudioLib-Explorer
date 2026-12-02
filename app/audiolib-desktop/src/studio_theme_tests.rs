@@ -165,9 +165,18 @@ fn default_lucas_keeps_shared_peak_gain_and_adds_inline_transforms() {
     assert_eq!(gain.accessible_value().as_deref(), Some("6"));
 
     let pitch = slider("Adjust pitch").expect("inline Pitch slider");
-    pitch.set_accessible_value("125");
+    pitch.set_accessible_value("1.25");
     assert_eq!(ui.get_pitch_text(), "1.25");
     assert_eq!(ui.get_speed_text(), "0.80");
+    activate(&ui, "Link Pitch and Rate");
+    let rate = slider("Adjust speed").expect("inline Rate slider");
+    rate.set_accessible_value("2");
+    assert_eq!(ui.get_pitch_text(), "12.00");
+    pitch.set_accessible_value("-12");
+    assert_eq!(ui.get_speed_text(), "0.50");
+    activate(&ui, "Link Pitch and Rate");
+    rate.set_accessible_value("1");
+    assert_eq!(ui.get_pitch_text(), "-12.00");
 
     activate(&ui, "Peak display settings");
     frame(&ui, "default-lucas-peak-settings");
@@ -1047,7 +1056,7 @@ fn transform_sliders_double_click_reset_only_the_open_parameter() {
         ui.on_transform_requested(move |pitch, rate, _, _| seen.borrow_mut().push((pitch, rate)));
 
         for (label, minimum, exact, reset) in [
-            ("Adjust pitch", -2400.0, "Exact cents", "0"),
+            ("Adjust pitch", -24.0, "Exact semitones", "0"),
             ("Adjust speed", 0.25, "Exact speed", "1.00"),
         ] {
             ui.set_pitch_text("-4.50".into());
@@ -1103,7 +1112,7 @@ fn transform_sliders_double_click_reset_only_the_open_parameter() {
 }
 
 #[test]
-fn transform_popups_apply_integer_cents_and_speed_in_both_themes() {
+fn transform_popups_apply_semitones_and_speed_in_both_themes() {
     init_backend();
     for (theme, snapshot) in [(DEFAULT_THEME, "classic"), (STUDIO_THEME, "studio")] {
         let ui = fixture(false);
@@ -1115,27 +1124,27 @@ fn transform_popups_apply_integer_cents_and_speed_in_both_themes() {
         ui.on_transform_requested(move |pitch, rate, _, _| seen.borrow_mut().push((pitch, rate)));
 
         let pitch = player_action(&ui, "Adjust pitch");
-        assert_eq!(pitch.accessible_value().as_deref(), Some("300 ct"));
+        assert_eq!(pitch.accessible_value().as_deref(), Some("3 st"));
         let anchor = pitch.absolute_position();
         pitch.mock_single_click(PointerEventButton::Left);
         frame(&ui, &format!("{snapshot}-pitch-popup"));
         assert_eq!(pitch.absolute_position(), anchor);
-        let edit = ElementHandle::find_by_accessible_label(&ui, "Exact cents")
+        let edit = ElementHandle::find_by_accessible_label(&ui, "Exact semitones")
             .next()
             .unwrap();
         click_transform_value(&ui, &pitch, &edit);
-        edit.set_accessible_value("-123.5");
+        edit.set_accessible_value("-24.01");
         key(&ui, Key::Return.into());
         assert!(submissions.borrow().is_empty());
         edit.set_accessible_value("");
-        for digit in ["-", "1", "2", "3"] {
+        for digit in ["-", "1", ".", "2", "3"] {
             key(&ui, digit.into());
         }
         key(&ui, Key::Return.into());
         assert_eq!(ui.get_pitch_text().as_str(), "-1.23");
-        assert_eq!(pitch.accessible_value().as_deref(), Some("-123 ct"));
+        assert_eq!(pitch.accessible_value().as_deref(), Some("-1.23 st"));
         assert!(
-            ElementHandle::find_by_accessible_label(&ui, "Exact cents")
+            ElementHandle::find_by_accessible_label(&ui, "Exact semitones")
                 .next()
                 .is_none(),
             "Enter commits and leaves the popup closed"

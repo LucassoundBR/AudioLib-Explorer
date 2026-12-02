@@ -363,19 +363,19 @@ component AuditionSlider inherits Slider {
     }
 }
 
-// The transport contract uses semitones; the editor exposes whole cents.
+// The slider steps by semitone; the text editor also accepts fractional values.
 component TransformField inherits Rectangle {
     in property <bool> pitch;
     in property <bool> chinese;
     in property <bool> enabled;
     in-out property <string> text;
     callback submit(string);
-    private property <float> minimum: root.pitch ? -2400 : 0.25;
-    private property <float> maximum: root.pitch ? 2400 : 4;
-    private property <float> current: root.pitch ? round(root.text.to-float() * 100) : root.text.to-float();
+    private property <float> minimum: root.pitch ? -24 : 0.25;
+    private property <float> maximum: root.pitch ? 24 : 4;
+    private property <float> current: root.text.to-float();
     private property <float> inline-value: root.current;
     changed current => { root.inline-value = root.current; }
-    private property <string> unit: root.pitch ? "ct" : "×";
+    private property <string> unit: root.pitch ? "st" : "×";
     private property <string> title: root.pitch ? (root.chinese ? "音高" : "Pitch") : (root.chinese ? "速度" : "Rate");
     out property <bool> modified: root.current != (root.pitch ? 0 : 1);
     private property <string> label: root.pitch ? (root.chinese ? "调整音高" : "Adjust pitch") : (root.chinese ? "调整速度" : "Adjust speed");
@@ -383,7 +383,7 @@ component TransformField inherits Rectangle {
     private property <float> preview;
     private property <bool> invalid;
     pure function formatted(value: float) -> string {
-        return root.pitch ? "\{round(value)}" : Clock.fixed2(value);
+        return root.pitch && value == round(value) ? "\{round(value)}" : Clock.fixed2(value);
     }
     public function refuse() {
         root.invalid = true;
@@ -405,13 +405,13 @@ component TransformField inherits Rectangle {
     function apply(value: string) {
         if !root.enabled { return; }
         let n = value.to-float();
-        if !value.is-float() || n < root.minimum || n > root.maximum || (root.pitch && n != round(n)) {
+        if !value.is-float() || n < root.minimum || n > root.maximum {
             root.refuse();
             return;
         }
-        let next = Clock.fixed2(root.pitch ? n / 100 : n);
+        let next = Clock.fixed2(n);
         root.invalid = false;
-        root.preview = root.pitch ? round(n) : next.to-float();
+        root.preview = next.to-float();
         root.draft = root.formatted(root.preview);
         if next != root.text {
             root.text = next;
@@ -434,7 +434,7 @@ component TransformField inherits Rectangle {
     trigger := ActionKeyScope {
         enabled: root.enabled; activated => { root.open(); }
     }
-    widest-number := Text { visible: false; text: root.pitch ? "-8888" : "8.88"; font-size: Theme.font(12); font-weight: 600; }
+    widest-number := Text { visible: false; text: root.pitch ? "-88.88" : "8.88"; font-size: Theme.font(12); font-weight: 600; }
     title-text := Caption { x: 6px * Theme.ui-scale; width: self.preferred-width; text: root.title; }
     inline-slider := AuditionSlider {
         visible: Theme.default-lucas; enabled: Theme.default-lucas && root.enabled;
@@ -477,7 +477,7 @@ component TransformField inherits Rectangle {
                     HorizontalLayout {
                         Caption { text: root.title; font-weight: 600; color: Theme.ink; }
                         Caption {
-                            text: root.pitch ? "−2400 … +2400 ct" : "0.25 … 4.00 ×"; horizontal-alignment: right;
+                            text: root.pitch ? "−24 … +24 st" : "0.25 … 4.00 ×"; horizontal-alignment: right;
                             color: root.invalid ? Theme.warning : Theme.dim; font-size: Theme.font(10);
                         }
                     }
@@ -501,7 +501,7 @@ component TransformField inherits Rectangle {
                                 text <=> root.draft; color: Theme.ink; font-size: Theme.font(12);
                                 horizontal-alignment: center; vertical-alignment: center;
                                 selection-foreground-color: Theme.on-accent; selection-background-color: Theme.accent;
-                                accessible-role: text-input; accessible-label: root.pitch ? (root.chinese ? "精确音分" : "Exact cents") : (root.chinese ? "精确速度" : "Exact speed");
+                                accessible-role: text-input; accessible-label: root.pitch ? (root.chinese ? "精确半音" : "Exact semitones") : (root.chinese ? "精确速度" : "Exact speed");
                                 accessible-value: self.text; accessible-action-set-value(v) => { self.text = v; root.invalid = false; }
                                 edited => { root.invalid = false; }
                                 accepted => { root.apply(self.text); if !root.invalid { popup.close(); } }
@@ -521,6 +521,11 @@ component TransformPair inherits Rectangle {
     in-out property <string> rate-text;
     out property <bool> modified: pitch-field.modified || rate-field.modified;
     callback submit(string, string);
+    property <bool> linked: false;
+    function submit-linked-rate(value: string) {
+        root.pitch-text = Clock.fixed2(clamp(12 * Math.log(value.to-float(), 2), -24, 24));
+        root.submit(root.pitch-text, value);
+    }
     public function reject-input(fields: int) {
         if Math.mod(fields, 2) == 1 { pitch-field.refuse(); }
         if fields >= 2 { rate-field.refuse(); }
@@ -533,12 +538,29 @@ component TransformPair inherits Rectangle {
         padding: 2px * Theme.ui-scale; spacing: 0px;
         pitch-field := TransformField {
             pitch: true; chinese: root.chinese; enabled: root.enabled; text <=> root.pitch-text;
-            submit(value) => { root.submit(value, root.rate-text); }
+            submit(value) => {
+                if root.linked { root.rate-text = Clock.fixed2(Math.pow(2, value.to-float() / 12)); }
+                root.submit(value, root.rate-text);
+            }
         }
         Rectangle { width: 1phx; height: parent.height / 2; y: (parent.height - self.height) / 2; background: Theme.player-border; }
         rate-field := TransformField {
             chinese: root.chinese; enabled: root.enabled; text <=> root.rate-text;
-            submit(value) => { root.submit(root.pitch-text, value); }
+            submit(value) => {
+                if root.linked { root.submit-linked-rate(value); }
+                else { root.submit(root.pitch-text, value); }
+            }
+        }
+        Tool {
+            width: 25px * Theme.ui-scale; height: pitch-field.height;
+            y: (parent.height - self.height) / 2;
+            symbol: "↔"; label: root.chinese ? "联动音高与速度" : "Link Pitch and Rate";
+            hint: root.chinese ? "速度加倍时音高上升一个八度" : "Double the speed to raise pitch by one octave";
+            checkable: true; active: root.linked; enabled: root.enabled;
+            clicked => {
+                root.linked = !root.linked;
+                if root.linked { root.submit-linked-rate(root.rate-text); }
+            }
         }
     }
 }
@@ -1124,6 +1146,14 @@ component FadeShade inherits Image {
     accessible-role: none;
 }
 
+component FadeTriangle inherits Image {
+    in property <bool> trailing;
+    height: self.width;
+    image-fit: fill;
+    source: root.trailing ? @image-url("icons/fade-handle-out.svg") : @image-url("icons/fade-handle-in.svg");
+    accessible-role: none;
+}
+
 // Plot coordinates map directly to source time; the grip occupies a separate dock slot.
 export component WaveSelectionOverlay inherits Rectangle {
     in property <WaveFade> fade-edit;
@@ -1360,14 +1390,24 @@ export component WaveSelectionOverlay inherits Rectangle {
         if root.left-fade-visible: Rectangle {
             width: 8px * Theme.ui-scale; height: self.width;
             x: clamp(root.leading-tip - self.width / 2, 0px, max(0px, parent.width - self.width)); y: 0px;
-            background: root.pointer-kind == 12 ? Theme.accent-hover : Theme.accent;
             accessible-role: text; accessible-label: root.chinese ? "淡入" : "Fade In";
         }
         if root.right-fade-visible: Rectangle {
             width: 8px * Theme.ui-scale; height: self.width;
             x: clamp(root.trailing-tip - self.width / 2, 0px, max(0px, parent.width - self.width)); y: 0px;
-            background: root.pointer-kind == 13 ? Theme.accent-hover : Theme.accent;
             accessible-role: text; accessible-label: root.chinese ? "淡出" : "Fade Out";
+        }
+        if root.left-fade-visible: FadeTriangle {
+            x: max(root.leading-tip, root.fade-left-x + root.handle-stroke + 1phx); y: 0px;
+            width: clamp(min(root.width, root.fade-right-x - root.handle-stroke) - self.x, 0px, 8px * Theme.ui-scale);
+            colorize: root.pointer-kind == 12 ? Theme.accent-hover : Theme.accent;
+        }
+        if root.right-fade-visible: FadeTriangle {
+            trailing: true;
+            property <length> edge: min(root.trailing-tip, root.fade-right-x - root.handle-stroke - 1phx);
+            x: self.edge - self.width; y: 0px;
+            width: clamp(self.edge - max(0px, root.fade-left-x + root.handle-stroke), 0px, 8px * Theme.ui-scale);
+            colorize: root.pointer-kind == 13 ? Theme.accent-hover : Theme.accent;
         }
     }
     Rectangle {
@@ -1746,7 +1786,7 @@ component ClassicAuditionPanel inherits Rectangle {
                 pitch-text <=> root.pitch-text; rate-text <=> root.rate-text;
                 submit(pitch, rate) => { root.transform(pitch, rate, root.mono, root.repeat); }
             }
-            ClassicTool { icon: @image-url("icons/reset.svg"); label: root.chinese ? "重置变调与速度" : "Reset Pitch / Rate"; hint: root.chinese ? "恢复 0 音分与 1× 速度" : "Restore 0 cents and 1× speed"; clicked => { root.pitch-text = "0.00"; root.rate-text = "1.00"; root.transform(root.pitch-text, root.rate-text, root.mono, root.repeat); } }
+            ClassicTool { icon: @image-url("icons/reset.svg"); label: root.chinese ? "重置变调与速度" : "Reset Pitch / Rate"; hint: root.chinese ? "恢复 0 半音与 1× 速度" : "Restore 0 semitones and 1× speed"; clicked => { root.pitch-text = "0.00"; root.rate-text = "1.00"; root.transform(root.pitch-text, root.rate-text, root.mono, root.repeat); } }
             ClassicTool {
                 width: max(67px * Theme.ui-scale, Theme.font(13) * 6);
                 symbol: root.chinese ? "反向" : "Reverse"; label: root.chinese ? "反向音频" : "Reverse audio";
@@ -1787,6 +1827,7 @@ component ClassicAuditionPanel inherits Rectangle {
                 property <float> raster-scale: Theme.default-lucas ? 1px / 1phx : 1;
                 property <int> raster-width: round(self.width / 1px * self.raster-scale);
                 property <int> raster-height: round(self.height / 1px * self.raster-scale);
+                init => { root.resize(self.raster-width, self.raster-height); }
                 changed raster-width => { root.resize(self.raster-width, self.raster-height); }
                 changed raster-height => { root.resize(self.raster-width, self.raster-height); }
                 Image {
@@ -2267,6 +2308,7 @@ component WorkbenchAuditionPanel inherits Rectangle {
                     property <length> pointer-x: root.scrubbing ? root.scrub-x : clamp(scrub.hovered ? scrub.pointer-x : ruler-touch.mouse-x, 0px, wave.width);
                     changed width => { root.resize(self.width / 1px, self.height / 1px); }
                     changed height => { root.resize(self.width / 1px, self.height / 1px); }
+                    init => { root.resize(self.width / 1px, self.height / 1px); }
                     // The last image, placed by its own range inside the drawn range: a pending
                     // zoom or pan moves the old picture until the new render replaces it.
                     Image {

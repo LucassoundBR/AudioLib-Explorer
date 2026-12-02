@@ -1267,6 +1267,8 @@ fn waveform_lucas_requests_physical_pixels_when_scale_changes() {
     i_slint_backend_testing::init_no_event_loop();
     let ui = window(false);
     crate::theme::apply_theme(&ui, audiolib_core::config::DEFAULT_LUCAS_THEME);
+    settle();
+    assert!(ui.get_waveform_raster_width() > 0 && ui.get_waveform_raster_height() > 0);
     let size = Rc::new(RefCell::new((0, 0)));
     let observed = size.clone();
     ui.on_waveform_resize_requested(move |w, h| *observed.borrow_mut() = (w, h));
@@ -1280,6 +1282,8 @@ fn waveform_lucas_requests_physical_pixels_when_scale_changes() {
         let logical = timeline.size();
         settle();
         let (width, height) = *size.borrow();
+        assert_eq!(width, ui.get_waveform_raster_width());
+        assert_eq!(height, ui.get_waveform_raster_height());
         // The accessibility bounds and the raster surface may round opposite
         // ends of a fractional physical pixel independently.
         assert!(

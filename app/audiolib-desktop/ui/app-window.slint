@@ -2104,6 +2104,15 @@ export component AppWindow inherits Window {
     callback output-settings-requested();
     callback control-panel-requested();
     callback waveform-resize-requested(int, int);
+    out property <int> waveform-raster-width;
+    out property <int> waveform-raster-height;
+    function report-waveform-size(w: int, h: int) {
+        if w > 0 && h > 0 {
+            root.waveform-raster-width = w;
+            root.waveform-raster-height = h;
+            root.waveform-resize-requested(w, h);
+        }
+    }
     callback refresh-requested();
     callback exit-requested();
     // Drag-out of result rows as real files (server mode downloads them first).
@@ -3390,7 +3399,7 @@ main-scroll := ScrollView {
         audition-workspace := AuditionWorkspace {
         min-width: workspace.min-width;
         dragging: audition-height-divider.dragging;
-        render-size(w,h) => { root.waveform-resize-requested(w,h); }
+        render-size(w,h) => { root.report-waveform-size(w,h); }
         base-height: root.audition-base-height; height-factor: root.audition-height-factor;
         list-minimum: results-column.min-height;
         grip-height: (root.short-layout ? 6px : 10px) * Theme.ui-scale;
@@ -4250,7 +4259,7 @@ main-scroll := ScrollView {
         studio-audition-workspace := AuditionWorkspace {
         min-width: studio-workspace.min-width;
         dragging: studio-audition-height-divider.dragging;
-        render-size(w,h) => { root.waveform-resize-requested(w,h); }
+        render-size(w,h) => { root.report-waveform-size(w,h); }
         base-height: root.audition-base-height; height-factor: root.audition-height-factor;
         list-minimum: studio-results-column.min-height;
         grip-height: (Theme.modern-player ? 11px : 6px) * Theme.ui-scale;

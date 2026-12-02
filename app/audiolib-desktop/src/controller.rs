@@ -2142,7 +2142,7 @@ impl Controller {
         });
         let c = self.clone();
         ui.on_waveform_resize_requested(move |width, height| {
-            let size = (width.clamp(32, 4096) as u32, height.clamp(16, 2048) as u32);
+            let size = waveform_raster_size(width, height);
             let old = *c.waveform_size.lock().unwrap();
             *c.waveform_size.lock().unwrap() = size;
             if old != size
@@ -2153,6 +2153,11 @@ impl Controller {
                 c.refresh_waveform(&file);
             }
         });
+        let width = ui.get_waveform_raster_width();
+        let height = ui.get_waveform_raster_height();
+        if width > 0 && height > 0 {
+            *self.waveform_size.lock().unwrap() = waveform_raster_size(width, height);
+        }
     }
 
     fn publish_checked(&self) {
@@ -5927,6 +5932,7 @@ impl Controller {
             drop(queue);
             let (_, source, peaks) = resident.as_ref().unwrap();
             job.source = source.clone();
+            (job.width, job.height) = *self.waveform_size.lock().unwrap();
             let (start, end) = job.view.range(job.duration);
             let smooth = *self.theme.lock().unwrap() == DEFAULT_LUCAS_THEME;
             self.publish_waveform(&job, &peaks.viewport(start, end, job.width, smooth), 1.0);
@@ -6011,6 +6017,10 @@ impl Controller {
             if job.cancel.load(Ordering::Acquire)
                 || c2.waveform_generation.load(Ordering::Acquire) != job.generation
             {
+                return;
+            }
+            if (job.width, job.height) != *c2.waveform_size.lock().unwrap() && progress >= 1.0 {
+                c2.refresh_waveform(&job.source.file);
                 return;
             }
             c2.publish_wave_source(&ui, &job.source);
@@ -9059,6 +9069,10 @@ pub fn format_time(seconds: f64) -> String {
     format!("{:02}:{:02}", whole / 60, whole % 60)
 }
 
+fn waveform_raster_size(width: i32, height: i32) -> (u32, u32) {
+    (width.clamp(32, 4096) as u32, height.clamp(16, 2048) as u32)
+}
+
 /// Resolve the pointer against the displayed image, while accumulating pending zoom.
 pub(crate) fn zoom_waveform_at_pointer(
     ui: &AppWindow,
@@ -10020,10 +10034,10 @@ mod tests {
             "Narrow input paint and hit regions must not overlap the next field"
         );
         pitch.mock_single_click(PointerEventButton::Left);
-        let cents = ElementHandle::find_by_accessible_label(&ui, "Adjust pitch")
-            .find(|item| item.accessible_value_minimum() == Some(-2400.0))
+        let semitones = ElementHandle::find_by_accessible_label(&ui, "Adjust pitch")
+            .find(|item| item.accessible_value_minimum() == Some(-24.0))
             .expect("pitch slider in the open popup");
-        cents.set_accessible_value("700");
+        semitones.set_accessible_value("7");
         assert!(transformed.get());
         ui.hide().unwrap();
     }
