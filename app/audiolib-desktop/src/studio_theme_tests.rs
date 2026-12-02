@@ -1463,3 +1463,38 @@ fn live_theme_switch_keeps_record_anchor_and_reports_only_the_active_viewport() 
     }
     ui.hide().unwrap();
 }
+
+#[test]
+fn lucas_palettes_keep_the_same_player_and_migrate_saved_studio() {
+    use audiolib_core::config::{LUCAS_PALETTE_IDS, normalize_theme};
+    use slint::Model;
+
+    init_backend();
+    let ui = fixture(false);
+    let theme = ui.global::<crate::Theme>();
+    let mut accents = std::collections::BTreeSet::new();
+    for (index, id) in LUCAS_PALETTE_IDS.into_iter().enumerate() {
+        crate::theme::apply_lucas_palette(&ui, id);
+        assert_eq!(normalize_theme(id), id);
+        assert_eq!(crate::theme::lucas_palette_id(ui.get_theme_index()), id);
+        assert_eq!(ui.get_theme_index(), index as i32);
+        assert_eq!(
+            ui.get_recommended_themes().row_count(),
+            LUCAS_PALETTE_IDS.len()
+        );
+        assert!(theme.get_default_lucas());
+        assert!(!theme.get_modern_style());
+        assert!(!theme.get_modern_player());
+        assert_eq!(ui.get_play_position(), 25.0);
+        assert!(accents.insert(theme.get_accent().as_argb_encoded()));
+    }
+    crate::theme::apply_lucas_palette(&ui, STUDIO_THEME);
+    assert_eq!(
+        crate::theme::lucas_palette_id(ui.get_theme_index()),
+        "lucas-studio"
+    );
+    assert_eq!(
+        theme.get_accent().as_argb_encoded(),
+        crate::theme::STUDIO_PALETTE.accent
+    );
+}

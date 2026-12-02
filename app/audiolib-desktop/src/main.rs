@@ -334,7 +334,7 @@ fn run() -> Result<()> {
     ui.set_language_index(appearance::language_index(&config.language));
     // Apply the saved workbench before the startup window opens. Opening or
     // upgrading a large library must not temporarily show the default theme.
-    theme::apply_theme(&ui, &config.theme);
+    theme::apply_lucas_palette(&ui, &config.theme);
     theme::apply_font_sizes(&ui, config.ui_font_size, config.list_font_size);
     appearance::apply(&ui, &config.appearance);
     // Smoke runs keep the design layout so screenshots stay deterministic.

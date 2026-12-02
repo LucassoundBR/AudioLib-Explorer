@@ -715,11 +715,37 @@ pub const THEME_IDS: [&str; BUILTIN_THEMES.len()] = {
     ids
 };
 
+/// Desktop color variants of Default Lucas, in selector order.
+pub const LUCAS_PALETTE_IDS: [&str; 10] = [
+    DEFAULT_LUCAS_THEME,
+    "lucas-studio",
+    "lucas-kawaii",
+    "lucas-cyberpunk",
+    "lucas-smooth",
+    "lucas-automata",
+    "lucas-vintage",
+    "lucas-hip-hop",
+    "lucas-vulcan",
+    "lucas-plasma",
+];
+
+/// Map retired desktop appearances to the closest Default Lucas palette.
+pub fn normalize_lucas_palette(id: &str) -> &str {
+    match id {
+        "studio" => "lucas-studio",
+        "ocean" => "lucas-smooth",
+        "amber" => "lucas-vintage",
+        "obsidian" | "forest" => "lucas-vulcan",
+        id if LUCAS_PALETTE_IDS.contains(&id) => id,
+        _ => DEFAULT_LUCAS_THEME,
+    }
+}
+
 /// Keep a known theme, migrate retired Forest preferences, or use the default.
 pub fn normalize_theme(theme: &str) -> String {
     if theme == "forest" {
         "obsidian".to_owned()
-    } else if THEME_IDS.contains(&theme) {
+    } else if THEME_IDS.contains(&theme) || LUCAS_PALETTE_IDS.contains(&theme) {
         theme.to_owned()
     } else {
         DEFAULT_THEME.to_owned()

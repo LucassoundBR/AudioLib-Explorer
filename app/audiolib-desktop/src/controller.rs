@@ -20,8 +20,7 @@ use audiolib_audio::{
     PlaybackConfig, PlaybackState, RatePolicy, WaveformRequest,
 };
 use audiolib_core::config::{
-    AppConfig, AudioTablePreferences, DEFAULT_LUCAS_THEME, STUDIO_THEME, UI_SCALE_PERCENTS,
-    normalize_ui_scale_percent,
+    AppConfig, AudioTablePreferences, UI_SCALE_PERCENTS, normalize_ui_scale_percent,
 };
 use audiolib_core::{
     Album, AlbumKind, AudioFile, BatchMetadataRequest, DataProvider, FileVisibility, Folder,
@@ -1178,7 +1177,7 @@ impl Controller {
         ui.set_hold_list_waveform_batches(config.hold_list_waveform_batches_after_audition);
         apply_ui_scale(ui, config.ui_scale_percent);
         crate::window_layout::restore_panes(ui, &config.window_layout);
-        crate::theme::apply_theme(ui, &config.theme);
+        crate::theme::apply_lucas_palette(ui, &config.theme);
         crate::theme::apply_font_sizes(ui, config.ui_font_size, config.list_font_size);
         let table = config.audio_table.normalized();
         ui.set_table_name_width(table.name_width);
@@ -1244,7 +1243,9 @@ impl Controller {
                 .with_hold_after_audition(config.hold_list_waveform_batches_after_audition),
             pregenerate_list_waveforms: AtomicBool::new(config.pregenerate_list_waveforms),
             ui_scale_percent: AtomicU32::new(normalize_ui_scale_percent(config.ui_scale_percent)),
-            theme: Mutex::new(audiolib_core::config::normalize_theme(&config.theme)),
+            theme: Mutex::new(
+                audiolib_core::config::normalize_lucas_palette(&config.theme).to_owned(),
+            ),
             ui_font_size: AtomicU32::new(audiolib_core::config::clamp_font_size(i64::from(
                 config.ui_font_size,
             ))),
@@ -1479,23 +1480,14 @@ impl Controller {
         });
         let c = self.clone();
         ui.on_theme_requested(move |index| {
-            let id = crate::theme::theme_id(index);
-            let studio = id == STUDIO_THEME;
-            let repaint = {
-                let current = c.theme.lock().unwrap();
-                *current != id
-                    && (studio || id == DEFAULT_LUCAS_THEME || *current == DEFAULT_LUCAS_THEME)
-            };
+            let id = crate::theme::lucas_palette_id(index);
+            let repaint = *c.theme.lock().unwrap() != id;
             let ui = c.ui.upgrade();
             if let Some(ui) = &ui {
-                crate::theme::apply_theme(ui, &id);
-                if !studio {
-                    ui.set_waveform_mask(Image::default());
-                }
+                crate::theme::apply_lucas_palette(ui, &id);
             }
             *c.theme.lock().unwrap() = id;
-            // The default renderer does not build Studio's progress mask. Refresh
-            // the current viewport on entry, including a selected but idle sound.
+            // Refresh the active viewport, including a selected but idle sound.
             if repaint
                 && let Some(ui) = ui
                 && let Some(file) =
@@ -5934,8 +5926,7 @@ impl Controller {
             job.source = source.clone();
             (job.width, job.height) = *self.waveform_size.lock().unwrap();
             let (start, end) = job.view.range(job.duration);
-            let smooth = *self.theme.lock().unwrap() == DEFAULT_LUCAS_THEME;
-            self.publish_waveform(&job, &peaks.viewport(start, end, job.width, smooth), 1.0);
+            self.publish_waveform(&job, &peaks.viewport(start, end, job.width, true), 1.0);
         }
     }
 
@@ -5993,15 +5984,11 @@ impl Controller {
         }
         let job = job.clone();
         let c2 = self.clone();
-        let (studio, light_canvas) = {
-            let theme = self.theme.lock().unwrap();
-            (*theme == STUDIO_THEME, *theme == DEFAULT_LUCAS_THEME)
-        };
         let view = WaveView {
-            light_canvas,
+            light_canvas: true,
             ..job.view
         };
-        let (pixels, mask) = render_waveform_layers(data, job.width, job.height, view, studio);
+        let (pixels, mask) = render_waveform_layers(data, job.width, job.height, view, false);
         let info = format!(
             "{} ch · {:.1} kHz · {}",
             data.channels,
@@ -9598,7 +9585,7 @@ mod tests {
             },
         );
         ui.set_waveform_ready(false);
-        ui.invoke_theme_requested(crate::theme::theme_index(STUDIO_THEME));
+        ui.invoke_theme_requested(crate::theme::lucas_palette_index("lucas-studio"));
         let assert_b_view = || {
             let state = controller.wave_view.lock().unwrap();
             assert_eq!(state.0, file_b.file_path);
@@ -9635,10 +9622,10 @@ mod tests {
         ui.set_waveform_image(Image::default());
         ui.set_waveform_mask(Image::default());
         let generation = controller.waveform_generation.load(Ordering::Acquire);
-        ui.invoke_theme_requested(crate::theme::theme_index(
+        ui.invoke_theme_requested(crate::theme::lucas_palette_index(
             audiolib_core::config::DEFAULT_THEME,
         ));
-        ui.invoke_theme_requested(crate::theme::theme_index(STUDIO_THEME));
+        ui.invoke_theme_requested(crate::theme::lucas_palette_index("lucas-studio"));
         ui.invoke_waveform_resize_requested(500, 84);
         ui.invoke_waveform_zoom_requested(2.0);
         ui.invoke_waveform_wheel_zoom_requested(2.0, 0.5);
@@ -9825,11 +9812,13 @@ mod tests {
                             }
                             // The real theme callback must refresh an idle selected
                             // Waveform; no transport tick or new selection is needed.
-                            ui.invoke_theme_requested(crate::theme::theme_index(STUDIO_THEME));
+                            ui.invoke_theme_requested(crate::theme::lucas_palette_index(
+                                "lucas-studio",
+                            ));
                             observed.set(4);
                         }
                         4 if ui.get_waveform_ready()
-                            && ui.get_waveform_mask().size().width != 0 =>
+                            && ui.get_waveform_mask().size().width == 0 =>
                         {
                             job.generation = c.waveform_generation.load(Ordering::Acquire);
                             job.cancel = c.waveform_cancel.lock().unwrap().clone();

@@ -554,7 +554,7 @@ component TransformPair inherits Rectangle {
         Tool {
             width: 25px * Theme.ui-scale; height: pitch-field.height;
             y: (parent.height - self.height) / 2;
-            symbol: "↔"; label: root.chinese ? "联动音高与速度" : "Link Pitch and Rate";
+            icon: @image-url("icons/link.svg"); label: root.chinese ? "联动音高与速度" : "Link Pitch and Rate";
             hint: root.chinese ? "速度加倍时音高上升一个八度" : "Double the speed to raise pitch by one octave";
             checkable: true; active: root.linked; enabled: root.enabled;
             clicked => {
@@ -1253,8 +1253,9 @@ export component WaveSelectionOverlay inherits Rectangle {
     property <float> fade-end: root.selection-active ? root.selection-end : root.duration;
     property <length> fade-left-x: (root.fade-start - root.view-start) / root.span * root.width;
     property <length> fade-right-x: (root.fade-end - root.view-start) / root.span * root.width;
-    property <length> fade-reach: 7px * Theme.ui-scale;
-    property <length> fade-height: 12px * Theme.ui-scale;
+    property <length> fade-size: 14px * Theme.ui-scale;
+    property <length> fade-reach: 14px * Theme.ui-scale;
+    property <length> fade-height: 21px * Theme.ui-scale;
     property <bool> fade-visible: root.fade-edit.enabled && root.enabled && !root.editing && root.fade-end > root.fade-start;
     property <float> shown-leading: root.mode == 9 ? root.draft-leading : root.fade-edit.leading;
     property <float> shown-trailing: root.mode == 10 ? root.draft-trailing : root.fade-edit.trailing;
@@ -1388,25 +1389,25 @@ export component WaveSelectionOverlay inherits Rectangle {
             height: root.height; source: @image-url("icons/wave-fade-out-shade.png");
         }
         if root.left-fade-visible: Rectangle {
-            width: 8px * Theme.ui-scale; height: self.width;
+            width: root.fade-size; height: self.width;
             x: clamp(root.leading-tip - self.width / 2, 0px, max(0px, parent.width - self.width)); y: 0px;
             accessible-role: text; accessible-label: root.chinese ? "淡入" : "Fade In";
         }
         if root.right-fade-visible: Rectangle {
-            width: 8px * Theme.ui-scale; height: self.width;
+            width: root.fade-size; height: self.width;
             x: clamp(root.trailing-tip - self.width / 2, 0px, max(0px, parent.width - self.width)); y: 0px;
             accessible-role: text; accessible-label: root.chinese ? "淡出" : "Fade Out";
         }
         if root.left-fade-visible: FadeTriangle {
             x: max(root.leading-tip, root.fade-left-x + root.handle-stroke + 1phx); y: 0px;
-            width: clamp(min(root.width, root.fade-right-x - root.handle-stroke) - self.x, 0px, 8px * Theme.ui-scale);
+            width: clamp(min(root.width, root.fade-right-x - root.handle-stroke) - self.x, 0px, root.fade-size);
             colorize: root.pointer-kind == 12 ? Theme.accent-hover : Theme.accent;
         }
         if root.right-fade-visible: FadeTriangle {
             trailing: true;
             property <length> edge: min(root.trailing-tip, root.fade-right-x - root.handle-stroke - 1phx);
             x: self.edge - self.width; y: 0px;
-            width: clamp(self.edge - max(0px, root.fade-left-x + root.handle-stroke), 0px, 8px * Theme.ui-scale);
+            width: clamp(self.edge - max(0px, root.fade-left-x + root.handle-stroke), 0px, root.fade-size);
             colorize: root.pointer-kind == 13 ? Theme.accent-hover : Theme.accent;
         }
     }

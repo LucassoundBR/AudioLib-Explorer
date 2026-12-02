@@ -124,6 +124,14 @@ export component AppearanceEditor inherits Rectangle {
     }
     original-theme := ThemeCard { compact: true; preview: root.recommendations[4]; chinese: root.chinese; enabled: root.enabled; selected: root.theme-index == self.preview.index; chosen => { root.theme-selected(self.preview.index); } }
     jade-theme := ThemeCard { compact: true; preview: root.recommendations[5]; chinese: root.chinese; enabled: root.enabled; selected: root.theme-index == self.preview.index; chosen => { root.theme-selected(self.preview.index); } }
+    for row in max(0, (root.recommendations.length - 5) / 2): HorizontalLayout {
+        spacing: 10px * Theme.ui-scale;
+        for column in min(2, root.recommendations.length - 6 - row * 2): ThemeCard {
+            preview: root.recommendations[6 + row * 2 + column];
+            chinese: root.chinese; enabled: root.enabled; selected: root.theme-index == self.preview.index;
+            chosen => { root.theme-selected(self.preview.index); }
+        }
+    }
     if root.customized: Hint { text: root.chinese ? "当前含自定义文字颜色。选择推荐主题可恢复整套配色，字体保留。" : "Custom text colors are active. A recommended theme restores its palette and keeps your font."; }
     advanced-toggle := Button {
         enabled: root.enabled;

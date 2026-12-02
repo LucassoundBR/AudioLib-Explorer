@@ -3023,16 +3023,15 @@ fn child_ready_preview_viewport() {
         (ui.get_view_start() - 1.125).abs() < 1e-5 && ui.get_waveform_image().size().width == 777
     });
     assert_eq!(ui.get_waveform_image().size().height, 123);
-    ui.invoke_theme_requested(crate::theme::theme_index(STUDIO_THEME));
+    ui.invoke_theme_requested(crate::theme::lucas_palette_index("lucas-studio"));
     let win = ui.as_weak();
     run_until(&ui, move || {
-        win.unwrap().get_waveform_mask().size().width > 0
+        let ui = win.unwrap();
+        ui.get_waveform_ready() && ui.get_waveform_image().size().width == 777
     });
-    // Switching themes relays the real panel size to the controller.
-    assert_eq!(
-        ui.get_waveform_mask().size(),
-        ui.get_waveform_image().size()
-    );
+    // Studio colors use the same Waveform renderer and viewport as Default Lucas.
+    assert_eq!(ui.get_waveform_image().size().height, 123);
+    assert_eq!(ui.get_waveform_mask().size().width, 0);
     assert!(ui.get_waveform_info().contains("6 ch"));
     assert!(ui.get_waveform_ready());
     assert_eq!(ui.get_waveform_progress(), 1.0);

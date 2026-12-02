@@ -186,7 +186,7 @@ impl Controller {
         }
         let current = AppearancePreset {
             name: name.clone(),
-            theme: crate::theme::theme_id(ui.get_theme_index()),
+            theme: crate::theme::lucas_palette_id(ui.get_theme_index()),
             font_family: prefs.font_family.clone(),
             ui_font_size: ui.get_ui_font_px() as u32,
             list_font_size: ui.get_list_font_px() as u32,
@@ -219,7 +219,7 @@ impl Controller {
         }
         drop(prefs);
         if let Some(preset) = load {
-            ui.invoke_theme_requested(crate::theme::theme_index(&preset.theme));
+            ui.invoke_theme_requested(crate::theme::lucas_palette_index(&preset.theme));
             ui.invoke_ui_font_requested(preset.ui_font_size as i32);
             ui.invoke_list_font_requested(preset.list_font_size as i32);
         }

@@ -4,11 +4,15 @@
 //! Font sizes are whole pixels; `Theme.font()` / `Theme.list-font()` combine them
 //! with the interface scale.
 use crate::AppWindow;
+#[cfg(test)]
 use audiolib_core::config::{
     BUILTIN_THEMES, DEFAULT_LUCAS_THEME, DEFAULT_THEME, DEFAULT_V2_THEME, JADE_CLASSIC_THEME,
-    PlayerStyle, THEME_IDS, WorkbenchStyle, clamp_font_size, normalize_theme,
+    PlayerStyle, THEME_IDS, WorkbenchStyle, normalize_theme,
 };
-use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
+use audiolib_core::config::{LUCAS_PALETTE_IDS, clamp_font_size, normalize_lucas_palette};
+#[cfg(test)]
+use slint::Image;
+use slint::{Color, ComponentHandle, ModelRc, SharedString, VecModel};
 
 /// Color tokens of one theme, as `0xAARRGGBB`.
 pub(crate) struct Palette {
@@ -73,6 +77,7 @@ pub(crate) const DEFAULT_PALETTE: Palette = Palette {
 };
 
 /// The original default palette from v1.0.3.
+#[cfg(test)]
 const JADE_CLASSIC_PALETTE: Palette = Palette {
     bg: 0xff18_1b20,
     panel: 0xff20_242a,
@@ -135,6 +140,7 @@ pub(crate) const STUDIO_PALETTE: Palette = Palette {
 };
 
 /// Cool graphite layers and mist-silver actions, with the original player layout.
+#[cfg(test)]
 pub(crate) const DEFAULT_V2_PALETTE: Palette = Palette {
     bg: 0xff20_2327,
     panel: 0xff29_2d31,
@@ -167,6 +173,7 @@ pub(crate) const DEFAULT_V2_PALETTE: Palette = Palette {
 
 /// OLED-oriented black workspace with restrained charcoal elevation and silver actions.
 /// Only semantic status colors use hue; no backdrop lifts the pure-black surfaces.
+#[cfg(test)]
 const OBSIDIAN_PALETTE: Palette = Palette {
     bg: 0xff00_0000,
     panel: 0xff0c_0c0c,
@@ -196,6 +203,7 @@ const OBSIDIAN_PALETTE: Palette = Palette {
     tooltip: 0xff12_1212,
     overlay: 0xa800_0000,
 };
+#[cfg(test)]
 const OCEAN_PALETTE: Palette = Palette {
     bg: 0xff17_202b,
     panel: 0xff20_2b38,
@@ -225,6 +233,7 @@ const OCEAN_PALETTE: Palette = Palette {
     tooltip: 0xff10_1822,
     overlay: 0xa800_0000,
 };
+#[cfg(test)]
 const AMBER_PALETTE: Palette = Palette {
     bg: 0xff24_211e,
     panel: 0xff2d_2925,
@@ -255,6 +264,7 @@ const AMBER_PALETTE: Palette = Palette {
     overlay: 0xa800_0000,
 };
 
+#[cfg(test)]
 fn palette_for(id: &str) -> &'static Palette {
     match id {
         DEFAULT_V2_THEME => &DEFAULT_V2_PALETTE,
@@ -267,6 +277,7 @@ fn palette_for(id: &str) -> &'static Palette {
     }
 }
 
+#[cfg(test)]
 fn recommended_themes() -> ModelRc<crate::ThemePreview> {
     let cards = [
         (
@@ -333,6 +344,7 @@ fn recommended_themes() -> ModelRc<crate::ThemePreview> {
 }
 
 /// Appearance combo index for a theme identifier; unknown themes select the default.
+#[cfg(test)]
 pub(crate) fn theme_index(id: &str) -> i32 {
     let id = normalize_theme(id);
     THEME_IDS
@@ -342,6 +354,7 @@ pub(crate) fn theme_index(id: &str) -> i32 {
 }
 
 /// Theme identifier for an Appearance combo index; unknown indices use the default.
+#[cfg(test)]
 pub(crate) fn theme_id(index: i32) -> String {
     usize::try_from(index)
         .ok()
@@ -350,6 +363,7 @@ pub(crate) fn theme_id(index: i32) -> String {
 }
 
 /// List and apply a complete theme (palette and presentation) on the UI thread.
+#[cfg(test)]
 pub(crate) fn apply_theme(ui: &AppWindow, id: &str) {
     let names = |chinese: bool| {
         let names = BUILTIN_THEMES
@@ -390,6 +404,13 @@ pub(crate) fn apply_theme(ui: &AppWindow, id: &str) {
     theme.set_classic_accent_controls(entry.id == JADE_CLASSIC_THEME);
     theme.set_tinted_surfaces(tinted_surfaces);
     theme.set_pure_black_workspace(entry.id == "obsidian");
+    apply_palette(&theme, palette);
+    if presentation_changed {
+        ui.invoke_restore_workbench_switch();
+    }
+}
+
+fn apply_palette(theme: &crate::Theme, palette: &Palette) {
     let color = Color::from_argb_encoded;
     theme.set_bg(color(palette.bg));
     theme.set_panel(color(palette.panel));
@@ -418,12 +439,172 @@ pub(crate) fn apply_theme(ui: &AppWindow, id: &str) {
     theme.set_player_border(color(palette.player_border));
     theme.set_tooltip(color(palette.tooltip));
     theme.set_overlay(color(palette.overlay));
-    if presentation_changed {
-        ui.invoke_restore_workbench_switch();
+}
+
+const fn mix(base: u32, target: u32, percent: u32) -> u32 {
+    let r = (((base >> 16) & 255) * (100 - percent) + ((target >> 16) & 255) * percent) / 100;
+    let g = (((base >> 8) & 255) * (100 - percent) + ((target >> 8) & 255) * percent) / 100;
+    let b = ((base & 255) * (100 - percent) + (target & 255) * percent) / 100;
+    0xff00_0000 | (r << 16) | (g << 8) | b
+}
+
+const fn tinted(bg: u32, accent: u32, ink: u32) -> Palette {
+    Palette {
+        bg,
+        accent,
+        ink,
+        panel: mix(bg, ink, 5),
+        raised: mix(bg, ink, 10),
+        hover: mix(bg, ink, 16),
+        border: mix(bg, ink, 15),
+        strong_border: mix(bg, ink, 47),
+        dim: mix(bg, ink, 82),
+        muted: mix(bg, ink, 67),
+        accent_hover: mix(accent, ink, 32),
+        on_accent: 0xff16_1218,
+        selected: mix(bg, accent, 22),
+        checked: mix(bg, accent, 15),
+        alternate: mix(bg, ink, 7),
+        trough: mix(bg, 0, 18),
+        segment: mix(bg, ink, 20),
+        player: mix(bg, ink, 4),
+        player_border: mix(bg, ink, 20),
+        tooltip: mix(bg, 0, 20),
+        ..DEFAULT_PALETTE
     }
 }
 
+const LUCAS_PALETTES: [(&str, &str, &str, &str, Palette); LUCAS_PALETTE_IDS.len()] = [
+    (
+        "Default Lucas",
+        "Default Lucas",
+        "Graphite and amber",
+        "石墨灰与琥珀色",
+        DEFAULT_PALETTE,
+    ),
+    (
+        "Studio",
+        "工作室",
+        "Charcoal and turquoise",
+        "炭灰与绿松石",
+        STUDIO_PALETTE,
+    ),
+    (
+        "Kawaii",
+        "可爱风",
+        "Plum and pastel pink",
+        "梅紫与浅粉",
+        tinted(0xff2d_2033, 0xffff_aacf, 0xffff_ecf6),
+    ),
+    (
+        "Cyberpunk",
+        "赛博朋克",
+        "Midnight blue and acid yellow",
+        "午夜蓝与亮黄",
+        tinted(0xff15_1830, 0xffe5_f563, 0xffef_f2ff),
+    ),
+    (
+        "Smooth",
+        "柔和",
+        "Slate and pale sage",
+        "蓝灰与浅绿",
+        tinted(0xff20_2d32, 0xffab_d2bd, 0xffed_f4f2),
+    ),
+    (
+        "NieR Automata",
+        "尼尔：机械纪元",
+        "Olive gray and parchment",
+        "橄榄灰与羊皮纸色",
+        tinted(0xff2b_2c23, 0xffd6_cda7, 0xfff6_f0dc),
+    ),
+    (
+        "Vintage",
+        "复古",
+        "Warm walnut and brass",
+        "胡桃木色与黄铜色",
+        tinted(0xff31_2620, 0xffe4_be80, 0xfffa_ede1),
+    ),
+    (
+        "Hip Hop",
+        "嘻哈",
+        "Deep wine and gold",
+        "深酒红与金色",
+        tinted(0xff2e_1925, 0xfff8_cd69, 0xffff_ebef),
+    ),
+    (
+        "Vulcan",
+        "火山",
+        "Basalt and ember orange",
+        "玄武岩色与余烬橙",
+        tinted(0xff20_1b19, 0xffff_9b68, 0xfff7_eae4),
+    ),
+    (
+        "Plasma",
+        "等离子",
+        "Indigo and electric violet",
+        "靛蓝与亮紫",
+        tinted(0xff23_1b39, 0xffcd_a6ff, 0xfff1_eaff),
+    ),
+];
+
+/// Selector index for a current or saved appearance.
+pub(crate) fn lucas_palette_index(id: &str) -> i32 {
+    let id = normalize_lucas_palette(id);
+    LUCAS_PALETTE_IDS
+        .iter()
+        .position(|candidate| *candidate == id)
+        .unwrap_or(0) as i32
+}
+
+/// Stable identifier of a desktop palette.
+pub(crate) fn lucas_palette_id(index: i32) -> String {
+    usize::try_from(index)
+        .ok()
+        .and_then(|index| LUCAS_PALETTE_IDS.get(index))
+        .unwrap_or(&LUCAS_PALETTE_IDS[0])
+        .to_string()
+}
+
+/// Apply colors on the shared Default Lucas workbench and player.
+pub(crate) fn apply_lucas_palette(ui: &AppWindow, id: &str) {
+    let index = lucas_palette_index(id);
+    let names = |chinese| {
+        let names = LUCAS_PALETTES
+            .iter()
+            .map(|(name, name_cn, ..)| SharedString::from(if chinese { *name_cn } else { *name }))
+            .collect::<Vec<_>>();
+        ModelRc::new(VecModel::from(names))
+    };
+    let color = Color::from_argb_encoded;
+    let previews = LUCAS_PALETTES
+        .iter()
+        .enumerate()
+        .map(
+            |(index, (name, name_cn, description, description_cn, p))| crate::ThemePreview {
+                index: index as i32,
+                name: (*name).into(),
+                name_cn: (*name_cn).into(),
+                description: (*description).into(),
+                description_cn: (*description_cn).into(),
+                bg: color(p.bg),
+                panel: color(p.panel),
+                ink: color(p.ink),
+                accent: color(p.accent),
+                selected: color(p.selected),
+            },
+        )
+        .collect::<Vec<_>>();
+    ui.set_theme_names(names(false));
+    ui.set_theme_names_cn(names(true));
+    ui.set_recommended_themes(ModelRc::new(VecModel::from(previews)));
+    ui.set_theme_index(index);
+    let theme = ui.global::<crate::Theme>();
+    theme.set_default_lucas(true);
+    apply_palette(&theme, &LUCAS_PALETTES[index as usize].4);
+}
+
 /// Studio surface artwork in the order of the `Theme.studio-*` images.
+#[cfg(test)]
 const STUDIO_SURFACES: [&str; 7] = [
     include_str!("../ui/surfaces/toolbar.svg"),
     include_str!("../ui/surfaces/rail.svg"),
@@ -434,6 +615,7 @@ const STUDIO_SURFACES: [&str; 7] = [
     include_str!("../ui/surfaces/tab-indicator.svg"),
 ];
 
+#[cfg(test)]
 thread_local! {
     /// Rasterized once per UI thread; images share their pixels when cloned.
     static STUDIO_SURFACE_IMAGES: Vec<Image> =
@@ -444,6 +626,7 @@ thread_local! {
 /// rasterized SVG: an SVG backdrop is rasterized at its full drawn size on every
 /// repaint that touches it, which cost a whole frame budget per playback frame.
 /// Bitmaps are only sampled inside the repainted region.
+#[cfg(test)]
 fn install_studio_surfaces(theme: &crate::Theme) {
     STUDIO_SURFACE_IMAGES.with(|images| {
         let [
@@ -471,6 +654,7 @@ fn install_studio_surfaces(theme: &crate::Theme) {
 /// Rasterize one surface at twice its design size, so typical HiDPI windows
 /// scale it down or barely up. The surfaces are smooth gradients that stretch
 /// (`preserveAspectRatio="none"`), so a fixed raster keeps their look.
+#[cfg(test)]
 fn rasterize_surface(svg: &str) -> Image {
     let doubled = double_svg_size(svg);
     Image::load_from_svg_data(doubled.as_bytes())
@@ -481,6 +665,7 @@ fn rasterize_surface(svg: &str) -> Image {
 }
 
 /// Double the root element's `width` and `height`; the viewBox keeps the art.
+#[cfg(test)]
 fn double_svg_size(svg: &str) -> String {
     let Some(root_end) = svg.find('>') else {
         return svg.to_owned();
