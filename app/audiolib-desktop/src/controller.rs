@@ -9002,7 +9002,6 @@ impl ListWaveformHost for Controller {
 }
 
 fn audio_row(file: &AudioFile) -> AudioRow {
-    let seconds = file.duration as u64;
     let tag_labels = crate::detail_presentation::labels(file);
     let tag_extra = tag_labels.len().saturating_sub(3).min(i32::MAX as usize) as i32;
     let marker = file
@@ -9018,7 +9017,7 @@ fn audio_row(file: &AudioFile) -> AudioRow {
             .parent()
             .map_or(String::new(), |path| path.to_string_lossy().into_owned())
             .into(),
-        duration: format!("{:02}m{:02}s", seconds / 60, seconds % 60).into(),
+        duration: format_time(file.duration).into(),
         format: if file.bit_depth == 0 {
             format!("{:.1}k / —", file.sample_rate as f64 / 1000.0)
         } else {
@@ -9056,8 +9055,8 @@ fn parse_color(value: &str) -> Option<slint::Color> {
     ))
 }
 pub fn format_time(seconds: f64) -> String {
-    let ms = (seconds.max(0.0) * 1000.0) as u64;
-    format!("{:02}:{:02}.{:03}", ms / 60000, (ms / 1000) % 60, ms % 1000)
+    let whole = seconds.max(0.0) as u64;
+    format!("{:02}:{:02}", whole / 60, whole % 60)
 }
 
 /// Resolve the pointer against the displayed image, while accumulating pending zoom.
@@ -11839,8 +11838,8 @@ mod tests {
 
     #[test]
     fn metadata_color_and_timeline_display_remain_bounded() {
-        assert_eq!(format_time(-1.0), "00:00.000");
-        assert_eq!(format_time(65.125), "01:05.125");
+        assert_eq!(format_time(-1.0), "00:00");
+        assert_eq!(format_time(65.125), "01:05");
         assert!(parse_color("#66DBB4").is_some());
         assert!(parse_color("#ab").is_none());
         assert!(parse_color("#zzzzzz").is_none());

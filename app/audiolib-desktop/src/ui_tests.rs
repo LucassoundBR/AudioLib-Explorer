@@ -3051,17 +3051,17 @@ fn classic_waveform_pan_requires_ready_audio_for_pointer_keyboard_and_accessibil
 }
 
 #[test]
-fn classic_waveform_ruler_carries_minutes_and_distinguishes_short_ranges() {
+fn classic_waveform_ruler_displays_whole_seconds_without_repeating_labels() {
     i_slint_backend_testing::init_no_event_loop();
     let ui = AppWindow::new().unwrap();
     ui.window().set_size(slint::LogicalSize::new(1440.0, 900.0));
     ui.set_audio_ready(true);
     ui.set_play_duration(120.0);
     ui.show().unwrap();
-    for (start, end, decimals, precision) in [
-        (59.96_f32, 61.96_f32, 1, 0.1_f64),
-        (0.99, 1.04, 3, 0.001),
-        (59.996, 60.496, 2, 0.01),
+    for (start, end, expected) in [
+        (59.96, 61.96, &["00:59", "01:00", "01:01"][..]),
+        (0.99, 1.04, &["00:00", "00:01"][..]),
+        (59.996, 60.496, &["00:59", "01:00"][..]),
     ] {
         ui.set_view_start(start);
         ui.set_view_end(end);
@@ -3075,46 +3075,18 @@ fn classic_waveform_ruler_carries_minutes_and_distinguishes_short_ranges() {
             .into_iter()
             .filter_map(|element| {
                 let text = element.accessible_label()?;
-                let (minutes, seconds) = text.split_once(':')?;
-                let minutes = minutes.parse::<u32>().expect("ruler minutes");
-                let seconds = seconds.parse::<f64>().expect("ruler seconds");
-                let decimals = text
-                    .split_once('.')
-                    .map_or(0, |(_, fraction)| fraction.len());
-                Some((element.absolute_position().x, minutes, seconds, decimals))
+                text.split_once(':')?;
+                Some((element.absolute_position().x, text))
             })
             .collect::<Vec<_>>();
         labels.sort_by(|left, right| left.0.total_cmp(&right.0));
         assert_eq!(
-            labels.len(),
-            11,
-            "all visible ruler labels must be readable"
+            labels
+                .iter()
+                .map(|(_, text)| text.as_str())
+                .collect::<Vec<_>>(),
+            expected
         );
-        for (index, (_, minutes, seconds, digits)) in labels.iter().enumerate() {
-            assert!(
-                (0.0..60.0).contains(seconds),
-                "seconds must carry into minutes"
-            );
-            assert_eq!(*digits, decimals, "precision must follow the visible range");
-            let actual = f64::from(*minutes) * 60.0 + seconds;
-            let expected = f64::from(start) + f64::from(end - start) * index as f64 / 10.0;
-            assert!(
-                (actual - expected).abs() <= precision * 0.501,
-                "tick {index}: {actual} vs {expected}"
-            );
-        }
-        if start > 59.9 {
-            assert_eq!(
-                labels[0].1, 1,
-                "rounding must carry the first tick into the next minute"
-            );
-            assert_eq!(labels[0].2, 0.0);
-        }
-        for pair in labels.windows(2) {
-            let left = f64::from(pair[0].1) * 60.0 + pair[0].2;
-            let right = f64::from(pair[1].1) * 60.0 + pair[1].2;
-            assert!(right > left, "zoomed ruler labels must remain distinct");
-        }
     }
     ui.hide().unwrap();
 }

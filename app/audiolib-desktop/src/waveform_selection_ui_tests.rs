@@ -255,7 +255,16 @@ fn compact_studio_ruler_leaves_space_between_visible_timestamps() {
             })
             .collect();
         spans.sort_by(|a, b| a.0.total_cmp(&b.0));
-        assert!(spans.len() >= 2);
+        if duration < 1.0 {
+            assert_eq!(spans.len(), 1, "subsecond ticks share one time label");
+        } else if duration == 1.0 {
+            assert!(
+                (1..=2).contains(&spans.len()),
+                "the compact view may omit the endpoint"
+            );
+        } else {
+            assert!(spans.len() >= 2);
+        }
         assert!(spans.windows(2).all(|pair| pair[0].1 < pair[1].0));
     }
     ui.hide().unwrap();
@@ -272,7 +281,7 @@ fn hover_guide_uses_the_visible_audio_time_without_starting_a_gesture() {
         let stamp = ElementHandle::find_by_element_id(&ui, "WaveHoverGuide::stamp")
             .next()
             .unwrap();
-        assert_eq!(stamp.accessible_value().as_deref(), Some("00:08.000"));
+        assert_eq!(stamp.accessible_value().as_deref(), Some("00:08"));
         assert!(!ui.get_wave_selection_gesture());
         moved(&ui, LogicalPosition::new(1.0, 1.0));
         assert!(

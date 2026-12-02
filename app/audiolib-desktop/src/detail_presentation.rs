@@ -131,7 +131,7 @@ mod tests {
             ..Default::default()
         });
         present(&ui, &file);
-        assert_eq!(ui.get_selected_duration(), "00:01.176");
+        assert_eq!(ui.get_selected_duration(), "00:01");
         assert_eq!(ui.get_selected_sample_rate(), "192 kHz");
         assert_eq!(ui.get_selected_bit_depth(), "24 bit");
         assert_eq!(ui.get_selected_channels(), "Stereo");

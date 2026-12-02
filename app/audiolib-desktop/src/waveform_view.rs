@@ -182,7 +182,7 @@ const RULER_STEPS: &[(f64, u32)] = &[
 const RULER_MAX_LABELS: f64 = 10.0;
 
 /// Ticks on round times for the visible `start..end` seconds, so labels name
-/// the time under their tick exactly (`0:03`, `0:03.5`, `1:02:00`).
+/// whole seconds and omit labels on subsecond ticks.
 pub(crate) fn ruler_marks(start: f64, end: f64) -> Vec<RulerMark> {
     let span = end - start;
     if !start.is_finite() || !end.is_finite() || span <= 0.0 || start < 0.0 {
@@ -197,46 +197,17 @@ pub(crate) fn ruler_marks(start: f64, end: f64) -> Vec<RulerMark> {
     // A small tolerance keeps ticks that land on the edges despite rounding.
     let first = (start / minor - 1e-9).ceil() as i64;
     let last = (end / minor + 1e-9).floor() as i64;
-    let decimals = if step < 0.01 {
-        3
-    } else if step < 0.1 {
-        2
-    } else if step < 1.0 {
-        1
-    } else {
-        0
-    };
-    let hours = end >= 3600.0;
     (first..=last)
         .map(|index| {
             let time = index as f64 * minor;
             let major = index.rem_euclid(i64::from(divisions)) == 0;
             RulerMark {
                 fraction: ((time - start) / span).clamp(0.0, 1.0),
-                label: major.then(|| ruler_label(time, decimals, hours)),
+                label: (major && (time - time.round()).abs() < 1e-9)
+                    .then(|| crate::controller::format_time(time.round())),
             }
         })
         .collect()
-}
-
-fn ruler_label(seconds: f64, decimals: usize, hours: bool) -> String {
-    let scale = 10_u64.pow(decimals as u32);
-    let units = (seconds.max(0.0) * scale as f64).round() as u64;
-    let whole = units / scale;
-    let mut text = if hours {
-        format!(
-            "{}:{:02}:{:02}",
-            whole / 3600,
-            (whole / 60) % 60,
-            whole % 60
-        )
-    } else {
-        format!("{}:{:02}", whole / 60, whole % 60)
-    };
-    if decimals > 0 {
-        text.push_str(&format!(".{:0width$}", units % scale, width = decimals));
-    }
-    text
 }
 
 type WavePixels = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
@@ -548,23 +519,16 @@ mod tests {
         // 30.21 s: 5 s labels, never the odd 3.021 s steps of an even split.
         assert_eq!(
             labels(0.0, 30.21),
-            ["0:00", "0:05", "0:10", "0:15", "0:20", "0:25", "0:30"]
-        );
-        // Zoomed into 5.2..5.9 s: tenths.
-        assert_eq!(
-            labels(5.2, 5.9),
             [
-                "0:05.2", "0:05.3", "0:05.4", "0:05.5", "0:05.6", "0:05.7", "0:05.8", "0:05.9"
+                "00:00", "00:05", "00:10", "00:15", "00:20", "00:25", "00:30"
             ]
         );
-        assert_eq!(
-            labels(0.0, 0.004),
-            ["0:00.000", "0:00.001", "0:00.002", "0:00.003", "0:00.004"]
-        );
+        assert!(labels(5.2, 5.9).is_empty());
+        assert_eq!(labels(0.0, 0.004), ["00:00"]);
         assert_eq!(
             labels(3540.0, 3720.0),
             [
-                "0:59:00", "0:59:30", "1:00:00", "1:00:30", "1:01:00", "1:01:30", "1:02:00"
+                "59:00", "59:30", "60:00", "60:30", "61:00", "61:30", "62:00"
             ]
         );
         // Every mark lies inside the range, in order, with minor ticks between labels.
@@ -581,7 +545,7 @@ mod tests {
         );
         assert!(marks.iter().filter(|mark| mark.label.is_none()).count() > marks.len() / 2);
         let first = marks.iter().find(|mark| mark.label.is_some()).unwrap();
-        assert_eq!(first.label.as_deref(), Some("0:15"));
+        assert_eq!(first.label.as_deref(), Some("00:15"));
         assert!((first.fraction - 0.05).abs() < 1e-9);
         // Empty or invalid ranges draw nothing.
         assert!(ruler_marks(5.0, 5.0).is_empty());
