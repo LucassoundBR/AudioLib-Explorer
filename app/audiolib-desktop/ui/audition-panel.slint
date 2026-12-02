@@ -961,7 +961,7 @@ component ReaperTools inherits HorizontalLayout {
     height: 30px * Theme.ui-scale;
     spacing: 12px * Theme.ui-scale;
     ClassicTool {
-        icon: @image-url("icons/export.svg");
+        icon: @image-url("icons/send-to-daw.svg");
         label: root.chinese ? "发送到 REAPER" : "Send to REAPER";
         hint: root.busy ? (root.chinese ? "正在发送" : "Sending") : "S";
         enabled: root.ready && !root.busy && !root.blocked;
@@ -986,6 +986,20 @@ component ReaperTools inherits HorizontalLayout {
     }
 }
 
+component ChannelChoice inherits ClassicTool {
+    in property <image> route-icon;
+    width: max(112px * Theme.ui-scale, Theme.font(11) * 11 - 20px * Theme.ui-scale);
+    height: 26px * Theme.ui-scale;
+    checkable: true;
+    HorizontalLayout {
+        padding-left: 9px * Theme.ui-scale; padding-right: 9px * Theme.ui-scale;
+        spacing: 7px * Theme.ui-scale;
+        Image { width: 13px * Theme.ui-scale; height: self.width; y: (parent.height - self.height) / 2; source: root.route-icon; colorize: root.active ? Theme.accent : Theme.dim; accessible-role: none; }
+        Text { text: root.label; horizontal-stretch: 1; color: root.active ? Theme.accent-hover : Theme.ink; font-size: Theme.font(11); vertical-alignment: center; accessible-role: none; }
+        Text { width: 13px * Theme.ui-scale; text: root.active ? "✓" : ""; color: Theme.accent; vertical-alignment: center; accessible-role: none; }
+    }
+}
+
 // Both players offer discrete monitoring only when the source and output support it.
 component MonitorModeButton inherits ClassicTool {
     in property <bool> chinese;
@@ -1001,7 +1015,7 @@ component MonitorModeButton inherits ClassicTool {
     property <bool> stereo-only: root.source-channels == 2 && root.output-channels > 2;
     property <bool> mono-source: root.source-channels == 1;
     property <bool> is-mono: root.channel-edit == -1 || root.mono-source || (!root.stereo-only && (root.mono || root.output-channels == 1));
-    property <bool> is-multi: root.multi-available && !root.is-mono && !root.stereo-pair;
+    property <bool> is-multi: root.channel-edit < 0 && root.multi-available && !root.is-mono && !root.stereo-pair;
     property <string> mode-name: root.channel-edit >= 0 ? root.channel-label(root.channel-edit)
         : root.is-mono ? "MONO" : root.is-multi ? "MULTI" : "STEREO";
     pure function channel-label(channel: int) -> string {
@@ -1027,7 +1041,7 @@ component MonitorModeButton inherits ClassicTool {
         alignment: center; spacing: 3px * Theme.ui-scale;
         Image {
             width: 13px * Theme.ui-scale; height: self.width; y: (parent.height - self.height) / 2;
-            source: root.is-multi ? @image-url("icons/monitor-multi.svg") : root.is-mono ? @image-url("icons/monitor-mono.svg") : @image-url("icons/monitor-stereo.svg");
+            source: root.channel-edit >= 0 || root.is-mono ? @image-url("icons/monitor-mono.svg") : root.is-multi ? @image-url("icons/monitor-multi.svg") : @image-url("icons/monitor-stereo.svg");
             colorize: root.active ? Theme.accent : Theme.dim; accessible-role: none;
         }
         Text {
@@ -1040,7 +1054,7 @@ component MonitorModeButton inherits ClassicTool {
     choose-channel := PopupWindow {
         close-policy: close-on-click-outside;
         x: 0px; y: -self.height - 4px * Theme.ui-scale;
-        width: 102px * Theme.ui-scale;
+        width: max(132px * Theme.ui-scale, Theme.font(11) * 11);
         height: min(220px * Theme.ui-scale, (root.source-channels + 2) * 27px * Theme.ui-scale + 8px * Theme.ui-scale);
         Rectangle {
             background: Theme.panel; border-color: Theme.strong-border; border-width: 1phx; border-radius: 5px;
@@ -1049,20 +1063,18 @@ component MonitorModeButton inherits ClassicTool {
                 viewport-height: (root.source-channels + 2) * 27px * Theme.ui-scale + 8px * Theme.ui-scale;
                 VerticalLayout {
                     width: parent.width; padding: 4px * Theme.ui-scale; spacing: 1px * Theme.ui-scale;
-                    ClassicTool {
-                        height: 26px * Theme.ui-scale;
-                        symbol: root.source-channels == 2 ? "Stereo" : (root.chinese ? "原始声道" : "Original");
-                        label: self.symbol; active: root.channel-edit == -2;
+                    ChannelChoice {
+                        label: root.source-channels == 2 ? "Stereo" : (root.chinese ? "原始声道" : "Original");
+                        route-icon: root.source-channels == 2 ? @image-url("icons/monitor-stereo.svg") : @image-url("icons/monitor-multi.svg");
+                        active: root.channel-edit == -2;
                         clicked => { root.edit-channel(-2); choose-channel.close(); }
                     }
-                    ClassicTool {
-                        height: 26px * Theme.ui-scale;
-                        symbol: "Mono"; label: self.symbol; active: root.channel-edit == -1;
+                    ChannelChoice {
+                        label: "Mono"; route-icon: @image-url("icons/monitor-mono.svg"); active: root.channel-edit == -1;
                         clicked => { root.edit-channel(-1); choose-channel.close(); }
                     }
-                    for channel in root.source-channels: ClassicTool {
-                        height: 26px * Theme.ui-scale;
-                        symbol: root.channel-label(channel); label: self.symbol; active: root.channel-edit == channel;
+                    for channel in root.source-channels: ChannelChoice {
+                        label: root.channel-label(channel); route-icon: @image-url("icons/monitor-mono.svg"); active: root.channel-edit == channel;
                         clicked => { root.edit-channel(channel); choose-channel.close(); }
                     }
                 }
