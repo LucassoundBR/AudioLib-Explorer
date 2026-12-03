@@ -710,6 +710,38 @@ component SidebarSectionDivider inherits Rectangle {
     }
 }
 
+component ResizableFilePath inherits VerticalLayout {
+    in property <string> path;
+    in property <bool> chinese;
+    in property <bool> resize-enabled: true;
+    in property <length> path-height;
+    callback resized(length);
+
+    vertical-stretch: 0;
+    ScrollView {
+        height: root.path-height;
+        viewport-width: self.visible-width;
+        VerticalLayout {
+            alignment: start;
+            TextInput {
+                accessible-label: root.chinese ? "文件路径" : "File path";
+                read-only: true; single-line: false; wrap: char-wrap;
+                font-size: Theme.font(13); color: Theme.text(3, 1, Theme.dim);
+                selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent;
+                text: root.path;
+            }
+        }
+    }
+    SidebarSectionDivider {
+        height: 10px * Theme.ui-scale;
+        pane-height: root.path-height;
+        enabled: root.resize-enabled;
+        label: root.chinese ? "调整文件路径区域高度" : "Resize file path";
+        help: root.chinese ? "向上或向下拖动以调整文件路径区域" : "Drag up or down to resize the file path";
+        resized(value) => { root.resized(clamp(value, 32px * Theme.ui-scale, 320px * Theme.ui-scale)); }
+    }
+}
+
 // Give remaining space to the results while keeping the preferred player size
 // independent of the outer ScrollView's minimum content height.
 component AuditionWorkspace inherits Rectangle {
@@ -1743,6 +1775,7 @@ export component AppWindow inherits Window {
     in-out property <string> duration-max: "";
 
     in property <string> selected-name: "";
+    private property <length> inspector-path-height: 0px;
     in property <string> selected-path: "";
     // Sidebar library/album facets and the active album filter (empty = all albums).
     in-out property <[AlbumRow]> albums: [];
@@ -4078,10 +4111,10 @@ main-scroll := ScrollView {
                             Action { text-module: 3; height: 30px * Theme.ui-scale; subtle: true; active: root.notes-visible; label: (root.notes-visible ? "−  " : "+  ") + (root.chinese ? "备注" : "Notes") + (root.edit-notes == "" ? "" : " ·"); clicked => { root.notes-visible = !root.notes-visible; } }
                             if root.notes-visible: TextEdit { height: 62px * Theme.ui-scale; accessible-label: root.chinese ? "备注" : "Notes"; enabled: !root.background-blocked && !root.remote-writes-blocked && !root.metadata-writes-blocked; text <=> root.edit-notes; edited => { root.metadata-dirty = true; root.metadata-edited(); } }
                             InspectorHeading { icon: @image-url("icons/folder.svg"); title: root.chinese ? "文件路径" : "FILE PATH"; }
-                            ScrollView { height: root.short-layout ? 36px * Theme.ui-scale : 48px * Theme.ui-scale; viewport-width: self.visible-width;
-                                VerticalLayout { padding: 0px; alignment: start;
-                                    TextInput { accessible-label: root.chinese ? "文件路径" : "File path"; read-only: true; single-line: false; wrap: char-wrap; font-size: Theme.font(13); color: Theme.text(3, 1, Theme.dim); selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent; text: root.selected-path; }
-                                }
+                            ResizableFilePath {
+                                path: root.selected-path; chinese: root.chinese; resize-enabled: !root.background-blocked;
+                                path-height: root.inspector-path-height > 0px ? root.inspector-path-height : (root.short-layout ? 36px : 48px) * Theme.ui-scale;
+                                resized(height) => { root.inspector-path-height = height; }
                             }
                             Action { text-module: 3; height: 30px * Theme.ui-scale; subtle: true; active: root.source-metadata-visible; label: (root.source-metadata-visible ? "−  " : "+  ") + (root.chinese ? "原始 Metadata（含 SMED）" : "Source Metadata / SMED"); clicked => { root.source-metadata-visible = !root.source-metadata-visible; } }
                             if root.source-metadata-visible: TextEdit { height: root.short-layout ? 100px * Theme.ui-scale : 160px * Theme.ui-scale; font-size: Theme.font(10); accessible-label: root.chinese ? "源文件 Metadata" : "Source Metadata"; read-only: true; text: root.selected-attributes == "" || root.selected-attributes == "{}" ? (root.chinese ? "无嵌入 Metadata" : "No embedded Metadata") : root.selected-attributes; }
@@ -4994,7 +5027,11 @@ main-scroll := ScrollView {
                                 Text { horizontal-stretch: 1; text: root.chinese ? "文件位置" : "File location"; color: Theme.text(3, 0, Theme.ink); font-size: Theme.font(13); vertical-alignment: center; }
                                 StudioIconSegment { icon: @image-url("icons/copy.svg"); label: root.chinese ? "复制完整文件位置" : "Copy full file location"; clicked => { root.copy-text(root.selected-path); } }
                             }
-                            TextInput { text: root.selected-path; read-only: true; single-line: false; wrap: char-wrap; font-size: Theme.font(13); color: Theme.text(3, 1, Theme.dim); selection-background-color: Theme.accent; selection-foreground-color: Theme.on-accent; accessible-label: root.chinese ? "文件路径" : "File path"; }
+                            ResizableFilePath {
+                                path: root.selected-path; chinese: root.chinese; resize-enabled: !root.background-blocked;
+                                path-height: root.inspector-path-height > 0px ? root.inspector-path-height : (root.short-layout ? 36px : 48px) * Theme.ui-scale;
+                                resized(height) => { root.inspector-path-height = height; }
+                            }
                         }
                     }
                     if !root.filters-visible && root.has-selection: Label { text-module: 3; text: root.metadata-dirty ? (root.chinese ? "标注待自动保存 · Ctrl S 保存" : "Pending auto-save · Ctrl S saves") : root.remote-mode ? (root.chinese ? "标注已保存到服务器" : "Annotations saved to server") : (root.chinese ? "标注已保存到素材库" : "Annotations saved to library"); color: root.metadata-dirty ? Theme.text(3, 8, Theme.warning) : Theme.text(3, 2, Theme.muted); font-size: Theme.font(10); }

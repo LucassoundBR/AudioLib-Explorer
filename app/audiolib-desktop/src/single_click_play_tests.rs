@@ -126,7 +126,7 @@ fn child_contended_preference_shutdown() {
     assert_eq!(ui.get_font_family(), "Microsoft YaHei UI");
     assert!(controller.appearance.lock().unwrap().text_colors.is_empty());
     ui.invoke_text_color_requested("#bada55".into());
-    let palette = "lucas-kawaii";
+    let palette = "lucas-cyberpunk";
     let palette_index = crate::theme::lucas_palette_index(palette);
     ui.invoke_recommended_theme_requested(palette_index);
     assert_eq!(ui.get_theme_index(), palette_index);

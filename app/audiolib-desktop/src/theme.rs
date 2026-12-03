@@ -490,13 +490,6 @@ const LUCAS_PALETTES: [(&str, &str, &str, &str, Palette); LUCAS_PALETTE_IDS.len(
         STUDIO_PALETTE,
     ),
     (
-        "Kawaii",
-        "可爱风",
-        "Plum and pastel pink",
-        "梅紫与浅粉",
-        tinted(0xff2d_2033, 0xffff_aacf, 0xffff_ecf6),
-    ),
-    (
         "Cyberpunk",
         "赛博朋克",
         "Midnight blue and acid yellow",
@@ -504,46 +497,11 @@ const LUCAS_PALETTES: [(&str, &str, &str, &str, Palette); LUCAS_PALETTE_IDS.len(
         tinted(0xff15_1830, 0xffe5_f563, 0xffef_f2ff),
     ),
     (
-        "Smooth",
-        "柔和",
-        "Slate and pale sage",
-        "蓝灰与浅绿",
-        tinted(0xff20_2d32, 0xffab_d2bd, 0xffed_f4f2),
-    ),
-    (
-        "NieR Automata",
-        "尼尔：机械纪元",
-        "Olive gray and parchment",
-        "橄榄灰与羊皮纸色",
-        tinted(0xff2b_2c23, 0xffd6_cda7, 0xfff6_f0dc),
-    ),
-    (
-        "Vintage",
-        "复古",
-        "Warm walnut and brass",
-        "胡桃木色与黄铜色",
-        tinted(0xff31_2620, 0xffe4_be80, 0xfffa_ede1),
-    ),
-    (
-        "Hip Hop",
-        "嘻哈",
-        "Deep wine and gold",
-        "深酒红与金色",
-        tinted(0xff2e_1925, 0xfff8_cd69, 0xffff_ebef),
-    ),
-    (
         "Vulcan",
         "火山",
         "Basalt and ember orange",
         "玄武岩色与余烬橙",
         tinted(0xff20_1b19, 0xffff_9b68, 0xfff7_eae4),
-    ),
-    (
-        "Plasma",
-        "等离子",
-        "Indigo and electric violet",
-        "靛蓝与亮紫",
-        tinted(0xff23_1b39, 0xffcd_a6ff, 0xfff1_eaff),
     ),
 ];
 

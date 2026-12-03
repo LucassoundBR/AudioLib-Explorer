@@ -1039,7 +1039,7 @@ component MonitorModeButton inherits ClassicTool {
     }
     property <string> next-mode: root.is-multi ? "STEREO" : !root.is-mono ? "MONO" : root.multi-available ? "MULTI" : "STEREO";
     checkable: !root.channel-picker && !root.multi-available;
-    active: root.is-mono || root.is-multi || root.channel-edit >= 0;
+    active: root.channel-picker || root.is-mono || root.is-multi || root.channel-edit >= 0;
     enabled: !root.mono-source && (root.channel-picker || (root.output-channels != 1 && !root.stereo-only));
     label: root.channel-picker ? (root.chinese ? "源声道" : "Source channels")
         : root.multi-available || root.stereo-only ? (root.chinese ? "监听模式" : "Monitor mode") : (root.chinese ? "单声道监听" : "Mono monitoring");
@@ -1254,6 +1254,7 @@ export component WaveSelectionOverlay inherits Rectangle {
     property <length> fade-left-x: (root.fade-start - root.view-start) / root.span * root.width;
     property <length> fade-right-x: (root.fade-end - root.view-start) / root.span * root.width;
     property <length> fade-size: 14px * Theme.ui-scale;
+    property <length> fade-bar-threshold: 4px * Theme.ui-scale;
     property <length> fade-reach: 14px * Theme.ui-scale;
     property <length> fade-height: 21px * Theme.ui-scale;
     property <bool> fade-visible: root.fade-edit.enabled && root.enabled && !root.editing && root.fade-end > root.fade-start;
@@ -1288,6 +1289,12 @@ export component WaveSelectionOverlay inherits Rectangle {
         && root.height >= duration-stamp.preferred-height + 12px * Theme.ui-scale;
     property <length> handle-reach: (Theme.default-lucas ? 10px : 5px) * Theme.ui-scale;
     property <length> handle-stroke: Theme.default-lucas ? 2px * Theme.ui-scale : 1px;
+    property <length> left-handle-x: clamp(round(root.left-x / 1px) * 1px, 0px, max(0px, root.width - root.handle-stroke));
+    property <length> right-handle-x: clamp(round(root.right-x / 1px) * 1px - root.handle-stroke, 0px, max(0px, root.width - root.handle-stroke));
+    property <bool> left-handle-visible: root.shown-active && root.shown-start >= root.view-start && root.shown-start <= root.view-end;
+    property <bool> right-handle-visible: root.shown-active && root.shown-end >= root.view-start && root.shown-end <= root.view-end;
+    property <length> fade-inner-left: root.left-handle-visible ? root.left-handle-x + root.handle-stroke : max(0px, root.fade-left-x);
+    property <length> fade-inner-right: root.right-handle-visible ? root.right-handle-x : min(root.width, root.fade-right-x);
     property <bool> near-left: root.selection-active && root.selection-start >= root.view-start && root.selection-start <= root.view-end && abs(hit.mouse-x - root.left-x) <= root.handle-reach;
     property <bool> near-right: root.selection-active && root.selection-end >= root.view-start && root.selection-end <= root.view-end && abs(hit.mouse-x - root.right-x) <= root.handle-reach;
     property <bool> left-wins: root.near-left && (!root.near-right || abs(hit.mouse-x - root.left-x) <= abs(hit.mouse-x - root.right-x));
@@ -1365,14 +1372,14 @@ export component WaveSelectionOverlay inherits Rectangle {
         background: Theme.accent.with-alpha(0.24);
         accessible-role: text; accessible-label: root.chinese ? "选中的波形区域" : "Selected waveform region";
     }
-    if root.shown-active && root.shown-start >= root.view-start && root.shown-start <= root.view-end: Rectangle {
-        x: clamp(round(root.left-x / 1px) * 1px, 0px, max(0px, root.width - self.width)); y: 0px; width: root.handle-stroke; height: root.height;
+    if root.left-handle-visible: Rectangle {
+        x: root.left-handle-x; y: 0px; width: root.handle-stroke; height: root.height;
         background: root.pointer-kind == 4 ? Theme.accent-hover : Theme.ink.with-alpha(0.82);
         Rectangle { x: 0px; y: 0px; width: root.handle-reach; height: root.handle-stroke; background: parent.background; accessible-role: none; }
         Rectangle { x: 0px; y: parent.height - self.height; width: root.handle-reach; height: root.handle-stroke; background: parent.background; accessible-role: none; }
     }
-    if root.shown-active && root.shown-end >= root.view-start && root.shown-end <= root.view-end: Rectangle {
-        x: clamp(round(root.right-x / 1px) * 1px - self.width, 0px, max(0px, root.width - self.width)); y: 0px; width: root.handle-stroke; height: root.height;
+    if root.right-handle-visible: Rectangle {
+        x: root.right-handle-x; y: 0px; width: root.handle-stroke; height: root.height;
         background: root.pointer-kind == 5 ? Theme.accent-hover : Theme.ink.with-alpha(0.82);
         Rectangle { x: parent.width - self.width; y: 0px; width: root.handle-reach; height: root.handle-stroke; background: parent.background; accessible-role: none; }
         Rectangle { x: parent.width - self.width; y: parent.height - self.height; width: root.handle-reach; height: root.handle-stroke; background: parent.background; accessible-role: none; }
@@ -1398,17 +1405,33 @@ export component WaveSelectionOverlay inherits Rectangle {
             x: clamp(root.trailing-tip - self.width / 2, 0px, max(0px, parent.width - self.width)); y: 0px;
             accessible-role: text; accessible-label: root.chinese ? "淡出" : "Fade Out";
         }
-        if root.left-fade-visible: FadeTriangle {
-            x: max(root.leading-tip, root.fade-left-x + root.handle-stroke + 1phx); y: 0px;
-            width: clamp(min(root.width, root.fade-right-x - root.handle-stroke) - self.x, 0px, root.fade-size);
+        if root.left-fade-visible && root.leading-width < root.fade-bar-threshold: FadeTriangle {
+            x: root.fade-inner-left;
+            y: root.left-handle-visible ? root.handle-stroke : 0px;
+            width: clamp(root.fade-inner-right - self.x, 0px, root.fade-size);
             colorize: root.pointer-kind == 12 ? Theme.accent-hover : Theme.accent;
         }
-        if root.right-fade-visible: FadeTriangle {
+        if root.right-fade-visible && root.trailing-width < root.fade-bar-threshold: FadeTriangle {
             trailing: true;
-            property <length> edge: min(root.trailing-tip, root.fade-right-x - root.handle-stroke - 1phx);
-            x: self.edge - self.width; y: 0px;
-            width: clamp(self.edge - max(0px, root.fade-left-x + root.handle-stroke), 0px, root.fade-size);
+            x: root.fade-inner-right - self.width;
+            y: root.right-handle-visible ? root.handle-stroke : 0px;
+            width: clamp(root.fade-inner-right - root.fade-inner-left, 0px, root.fade-size);
             colorize: root.pointer-kind == 13 ? Theme.accent-hover : Theme.accent;
+        }
+        if root.left-fade-visible && root.leading-width >= root.fade-bar-threshold: Rectangle {
+            x: max(root.fade-inner-left, root.leading-tip);
+            width: clamp(root.fade-inner-right - self.x, 0px, root.handle-stroke);
+            height: root.fade-size; y: root.shown-active ? root.handle-stroke : 0px;
+            background: root.pointer-kind == 12 ? Theme.accent-hover : Theme.accent;
+            accessible-role: none;
+        }
+        if root.right-fade-visible && root.trailing-width >= root.fade-bar-threshold: Rectangle {
+            property <length> edge: min(root.fade-inner-right, root.trailing-tip);
+            x: self.edge - self.width;
+            width: clamp(self.edge - root.fade-inner-left, 0px, root.handle-stroke);
+            height: root.fade-size; y: root.shown-active ? root.handle-stroke : 0px;
+            background: root.pointer-kind == 13 ? Theme.accent-hover : Theme.accent;
+            accessible-role: none;
         }
     }
     Rectangle {

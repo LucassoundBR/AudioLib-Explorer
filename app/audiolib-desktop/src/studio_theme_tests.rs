@@ -1471,6 +1471,8 @@ fn lucas_palettes_keep_the_same_player_and_migrate_saved_studio() {
 
     init_backend();
     let ui = fixture(false);
+    ui.set_selected_path(format!("D:/Audio/{}/long-name.wav", "folder/".repeat(40)).into());
+    ui.show().unwrap();
     let theme = ui.global::<crate::Theme>();
     let mut accents = std::collections::BTreeSet::new();
     for (index, id) in LUCAS_PALETTE_IDS.into_iter().enumerate() {
@@ -1487,6 +1489,33 @@ fn lucas_palettes_keep_the_same_player_and_migrate_saved_studio() {
         assert!(!theme.get_modern_player());
         assert_eq!(ui.get_play_position(), 25.0);
         assert!(accents.insert(theme.get_accent().as_argb_encoded()));
+        let resize_handle = || {
+            ElementHandle::find_by_accessible_label(&ui, "Resize file path")
+                .next()
+                .unwrap()
+        };
+        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
+        let start = control_center(&resize_handle());
+        let end = slint::LogicalPosition::new(start.x, start.y + 28.0);
+        pointer_down(&ui, start);
+        ui.window()
+            .dispatch_event(WindowEvent::PointerMoved { position: end });
+        pointer_up(&ui, end);
+        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
+        assert!(control_center(&resize_handle()).y > start.y);
+    }
+    for retired in [
+        "lucas-kawaii",
+        "lucas-smooth",
+        "lucas-automata",
+        "lucas-vintage",
+        "lucas-hip-hop",
+        "lucas-plasma",
+    ] {
+        assert_eq!(
+            crate::theme::lucas_palette_index(&normalize_theme(retired)),
+            0
+        );
     }
     crate::theme::apply_lucas_palette(&ui, STUDIO_THEME);
     assert_eq!(

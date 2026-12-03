@@ -716,25 +716,17 @@ pub const THEME_IDS: [&str; BUILTIN_THEMES.len()] = {
 };
 
 /// Desktop color variants of Default Lucas, in selector order.
-pub const LUCAS_PALETTE_IDS: [&str; 10] = [
+pub const LUCAS_PALETTE_IDS: [&str; 4] = [
     DEFAULT_LUCAS_THEME,
     "lucas-studio",
-    "lucas-kawaii",
     "lucas-cyberpunk",
-    "lucas-smooth",
-    "lucas-automata",
-    "lucas-vintage",
-    "lucas-hip-hop",
     "lucas-vulcan",
-    "lucas-plasma",
 ];
 
 /// Map retired desktop appearances to the closest Default Lucas palette.
 pub fn normalize_lucas_palette(id: &str) -> &str {
     match id {
         "studio" => "lucas-studio",
-        "ocean" => "lucas-smooth",
-        "amber" => "lucas-vintage",
         "obsidian" | "forest" => "lucas-vulcan",
         id if LUCAS_PALETTE_IDS.contains(&id) => id,
         _ => DEFAULT_LUCAS_THEME,
