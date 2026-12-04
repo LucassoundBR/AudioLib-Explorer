@@ -626,7 +626,7 @@ impl Model for FolderTreeModel {
         self.visible
             .get(index)
             .map(|(folder, depth, children)| FolderRow {
-                name: folder.name.clone().into(),
+                name: folder_display_name(&folder.name).into(),
                 count: folder.file_count.to_string().into(),
                 path: folder.path.clone().into(),
                 depth: *depth as i32,
@@ -641,6 +641,19 @@ impl Model for FolderTreeModel {
 
     fn as_any(&self) -> &dyn std::any::Any {
         self
+    }
+}
+
+/// Show drive roots in their familiar form while keeping the stored path for navigation.
+fn folder_display_name(name: &str) -> &str {
+    let drive = name
+        .strip_prefix(r"\\?\")
+        .or_else(|| name.strip_prefix("//?/"));
+    match drive {
+        Some(path) if matches!(path.as_bytes(), [letter, b':', b'\\' | b'/'] if letter.is_ascii_alphabetic()) => {
+            path
+        }
+        _ => name,
     }
 }
 
@@ -676,14 +689,14 @@ fn publish_folder_selection(ui: &AppWindow, row: i32, crumbs: &[Folder]) {
     let displayed = ui.get_crumbs();
     if displayed.row_count() != crumbs.len()
         || displayed.iter().zip(crumbs).any(|(row, folder)| {
-            row.name != folder.name.as_str() || row.path != folder.path.as_str()
+            row.name != folder_display_name(&folder.name) || row.path != folder.path.as_str()
         })
     {
         ui.set_crumbs(ModelRc::new(VecModel::from(
             crumbs
                 .iter()
                 .map(|folder| CrumbRow {
-                    name: folder.name.clone().into(),
+                    name: folder_display_name(&folder.name).into(),
                     path: folder.path.clone().into(),
                 })
                 .collect::<Vec<_>>(),
@@ -5235,7 +5248,7 @@ impl Controller {
         folders
             .iter()
             .map(|folder| LocalScanRootRow {
-                name: folder.name.clone().into(),
+                name: folder_display_name(&folder.name).into(),
                 path: folder.path.clone().into(),
                 file_count: folder.file_count.to_string().into(),
                 // Missing or non-directory paths stay listed so the user can remove the DB records.
@@ -9395,6 +9408,18 @@ impl PlaybackHistoryTracker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drive_root_label_hides_the_windows_verbatim_prefix() {
+        assert_eq!(folder_display_name(r"\\?\E:\"), r"E:\");
+        assert_eq!(folder_display_name("//?/e:/"), "e:/");
+        assert_eq!(folder_display_name(r"E:\"), r"E:\");
+        assert_eq!(
+            folder_display_name(r"\\?\UNC\host\share"),
+            r"\\?\UNC\host\share"
+        );
+        assert_eq!(folder_display_name(r"\\?\E:\Samples"), r"\\?\E:\Samples");
+    }
 
     #[test]
     fn focus_loss_stops_active_or_pending_playback_after_leaving_this_app() {

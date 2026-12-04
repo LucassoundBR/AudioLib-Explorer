@@ -5332,7 +5332,6 @@ main-scroll := ScrollView {
         key-pressed(event) => { if event.text == Key.Tab || event.text == Key.Backtab { return reject; } accept }
         key-released(event) => { accept }
         Rectangle {
-        background: Theme.overlay;
         TouchArea { }
         settings-panel := Rectangle { width: min(860px * Theme.ui-scale, parent.width - 24px); height: min(650px * Theme.ui-scale, parent.height - 24px); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; background: Theme.panel; border-radius: 12px * Theme.ui-scale; border-width: 1px; border-color: Theme.strong-border;
           // Keep the title, categories and actions outside the settings viewport.
@@ -5530,7 +5529,7 @@ main-scroll := ScrollView {
             visible: root.settings-close-confirm;
             enabled: root.settings-close-confirm;
             focus-on-click: false; focus-on-tab-navigation: false;
-        Rectangle { background: Theme.overlay;
+        Rectangle {
             TouchArea { }
             Rectangle { width: min(540px * Theme.ui-scale, parent.width - 24px); height: min(220px * Theme.ui-scale, parent.height - 24px); x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; background: Theme.panel; border-radius: 10px * Theme.ui-scale; border-width: 1px; border-color: Theme.strong-border;
                 VerticalLayout { padding: 20px * Theme.ui-scale; spacing: 12px * Theme.ui-scale;
@@ -5652,7 +5651,7 @@ main-scroll := ScrollView {
             accept
         }
         key-released(event) => { accept }
-        Rectangle { background: Theme.overlay;
+        Rectangle {
         TouchArea { }
         Rectangle { width: min(root.width - 40px * Theme.ui-scale, 1080px * Theme.ui-scale); height: min(root.height - 40px * Theme.ui-scale, 720px * Theme.ui-scale); x: (parent.width - self.width)/2; y: (parent.height - self.height)/2; background: Theme.panel; border-radius: 10px * Theme.ui-scale; border-width: 1px; border-color: Theme.border;
             VerticalLayout { padding: 20px * Theme.ui-scale; spacing: 10px * Theme.ui-scale;

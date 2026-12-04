@@ -1899,6 +1899,8 @@ fn reaper_button_and_s_share_one_send_and_respect_editors_and_modals() {
     assert_eq!(*sends.borrow(), 2);
     click_label(&ui, "Auto-Focus");
     assert!(ui.get_reaper_auto_focus());
+    click_label(&ui, "Auto-Focus");
+    assert!(!ui.get_reaper_auto_focus());
 
     click_label(&ui, "Search keywords");
     send_keys(&ui, &["s".into()]);

@@ -1,6 +1,6 @@
 // app/audiolib-desktop/ui/audition-panel.slint
 import { ComboBox, ScrollView } from "std-widgets.slint";
-import { Theme, ThemedCheckBox, ThemedSlider as Slider } from "theme.slint";
+import { Theme, ThemedSlider as Slider } from "theme.slint";
 
 /// One time-ruler tick: its position as a fraction of the visible range and, on
 /// major ticks, the time label drawn beside it.
@@ -983,22 +983,12 @@ component ReaperTools inherits HorizontalLayout {
         enabled: root.ready && !root.busy && !root.blocked;
         clicked => { root.send(); }
     }
-    focus-box := Rectangle {
-        property <string> explanation: root.chinese ? "发送后将 REAPER 切换到前台" : "Bring REAPER to the foreground after sending";
-        property <bool> tip-ready;
-        width: Theme.font(12) * 7.8 + 24px * Theme.ui-scale;
-        height: root.height;
-        hover := TouchArea {
-            changed has-hover => { if !self.has-hover { focus-box.tip-ready = false; } }
-            ThemedCheckBox {
-                width: parent.width; height: parent.height;
-                text: "Auto-Focus"; text-module: 4; surface: Theme.player;
-                description: focus-box.explanation;
-                checked <=> root.auto-focus; enabled: !root.blocked && !root.busy;
-            }
-        }
-        Timer { interval: Theme.tooltip-delay; running: hover.has-hover && !focus-box.tip-ready; triggered => { focus-box.tip-ready = true; } }
-        Tip { z: 10; anchor-width: parent.width; anchor-height: parent.height; text: parent.explanation; show: parent.tip-ready && hover.has-hover; }
+    ClassicTool {
+        width: max(86px * Theme.ui-scale, Theme.font(14) * 6.5);
+        label: root.chinese ? "自动切换焦点" : "Auto-Focus"; symbol: self.label;
+        hint: root.chinese ? "发送后将 REAPER 切换到前台" : "Bring REAPER to the foreground after sending";
+        checkable: true; active: root.auto-focus; enabled: !root.blocked && !root.busy;
+        clicked => { root.auto-focus = !root.auto-focus; }
     }
 }
 
@@ -1039,7 +1029,9 @@ component MonitorModeButton inherits ClassicTool {
     }
     property <string> next-mode: root.is-multi ? "STEREO" : !root.is-mono ? "MONO" : root.multi-available ? "MULTI" : "STEREO";
     checkable: !root.channel-picker && !root.multi-available;
-    active: root.channel-picker || root.is-mono || root.is-multi || root.channel-edit >= 0;
+    active: root.channel-picker || root.is-mono || root.is-multi || root.channel-edit >= 0
+        || (root.mode-name == "STEREO" && root.source-channels > 1);
+    accessible-checked: root.checkable ? root.is-mono : root.active;
     enabled: !root.mono-source && (root.channel-picker || (root.output-channels != 1 && !root.stereo-only));
     label: root.channel-picker ? (root.chinese ? "源声道" : "Source channels")
         : root.multi-available || root.stereo-only ? (root.chinese ? "监听模式" : "Monitor mode") : (root.chinese ? "单声道监听" : "Mono monitoring");
