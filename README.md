@@ -2,18 +2,6 @@
 
 <img src="resources/icons/AudioLibExplorer.png" width="128" height="128" alt="AudioLib Explorer: audio library and Waveform icon">
 
-**AudioLib Explorer 帮助声音设计师建立属于自己的音效库。**
-
-开源免费的音效库管理软件（SFX 音效浏览、检索、试听、元数据管理），面向声音设计、游戏音频和影视拟音（Foley），可作为 Soundminer 的开源替代方案。
-
-- 三种部署方式：纯客户端单机、客户端加局域网服务端、客户端加公网域名服务端。
-- 公网音频流支持缓存和按需读取，减少试听等待。
-- 服务端数据库同步到本地快照，搜索直接在客户端执行。
-- 支持「主字段」「全部」「仅路径」「仅文件名」四种搜索范围，可与目录和筛选条件组合；路径范围需要准备目录索引。
-- 扫描与试听 WAV/BWF、MP3、AIFF、FLAC、Ogg Vorbis 和 OGA/Ogg FLAC；提取内嵌 Metadata。Opus 仅支持标签探测，不支持播放。
-- 本地和服务器模式支持厂商 CSV/TSV/TXT/XLS/XLSX Metadata 导入：先预览和确认匹配，再提交，可回滚导入。
-- 可承载 10 TB 以上的大规模音效素材库。
-- v1.0.0 起，桌面端提供 AI 智能搜索：用自然语言描述声音，得到经当前资料库命中核验的英文关键词，1.0.1 主声音最多 6 个，有有效分层素材时总计最多 8 个（已发布的 v1.0.0 最多 5 个）。离线词表无需账号；云端模型需自备 HTTPS 供应商、API Key 和模型。详见 [AI 智能搜索](#ai-智能搜索)。
 
 **AudioLib Explorer helps sound designers build a sound-effects library of their own.**
 
