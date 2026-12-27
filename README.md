@@ -1,294 +1,132 @@
 # AudioLib Explorer
 
-<img src="resources/icons/AudioLibExplorer.png" width="128" height="128" alt="AudioLib Explorer: audio library and Waveform icon">
+<p align="center">
+  <img src="resources/icons/AudioLibExplorer.png" width="128" alt="AudioLib Explorer logo">
+</p>
 
+**Find the right sound. Shape it. Send it to your session.**
 
-**AudioLib Explorer helps sound designers build a sound-effects library of their own.**
+AudioLib Explorer is a free, open-source sound effects (SFX) library browser and manager for sound designers, Foley editors, game audio professionals and post-production workflows. It is a local-first alternative to Soundminer and Soundly, built with Rust, Slint and SQLite FTS5.
 
-A free, open-source sound effects (SFX) library manager for sound design, game audio and Foley: browse, search, preview and tag audio files. An open-source alternative to Soundminer.
+The **LucassoundBR fork** builds on the original AudioLib Explorer with a redesigned audition workflow, non-destructive audio fades, reverse playback, source-channel selection and native REAPER integration on Windows.
 
-- Three deployment modes: standalone client, client with a LAN server, or client with a server on a public domain.
-- Internet audio streaming uses caching and on-demand reads to reduce preview waits.
-- The library database syncs to a local snapshot for client-side search.
-- Four search scopes—Main fields, All, Path and Filename—combine with folders and filters. Path requires a prepared directory index.
-- Scan and play WAV/BWF, MP3, AIFF, FLAC, Ogg Vorbis and OGA/Ogg FLAC, with embedded Metadata extraction. Opus supports tag probing only, without playback.
-- Import vendor CSV/TSV/TXT/XLS/XLSX Metadata locally or on the server: preview and confirm matches before committing, with import rollback.
-- Scales to sound libraries of 10 TB and more.
-- From v1.0.0, the desktop app can turn a plain-language sound description into English keyword queries that hit the current library: up to six main queries in v1.0.1, expanding to eight total when useful source layers are verified, or five in the published v1.0.0. The offline lexicon needs no account; a cloud model needs your own HTTPS provider, API key and model. See [AI search](#ai-search).
+[Current development branch](https://github.com/LucassoundBR/AudioLib-Explorer/tree/codex/v1.1.3-lucas) · [Download releases](https://github.com/LucassoundBR/AudioLib-Explorer/releases) · [Report an issue](https://github.com/LucassoundBR/AudioLib-Explorer/issues)
 
-![v1.0 AI search with keyword tags and a populated sound list / v1.0 AI 智能搜索、关键词标签和声音列表](resources/screenshot-main.png)
+> [!IMPORTANT]
+> The customized source is currently on the `codex/v1.1.3-lucas` branch, based on AudioLib Explorer 1.1.3. The default `main` branch still contains the older 1.0.1 codebase. Build the development branch to use the fork-specific features below. A prebuilt release of this fork has not yet been published; upstream downloads are not the customized version.
 
-v1.0 AI search. Generate Tags is on, with the description and verified keyword tags. The current task lists the matching sounds and their waveforms.
+## What makes this fork different?
 
-v1.0 AI 智能搜索。搜索条已打开 Generate Tags，旁边是声音描述和已核验的关键词标签；当前任务列出命中的声音和 Waveform。
+| Feature | Workflow |
+| --- | --- |
+| **Default Lucas appearance** | A dedicated audition theme, clearer waveform envelopes and refined transport, pitch, rate, fade and result-list controls. |
+| **Waveform editing** | Zoom the waveform, double-click to select the whole sound, or drag to select a region. Use the selection for auditioning and export. |
+| **Fade handles** | Drag the left and right handles to apply independent, linear fade-in and fade-out to a whole local sound or selection. Fades are non-destructive and shared by audition and rendered WAV exports. |
+| **Reverse** | Reverse local audio without altering the original file. The waveform mirrors while the visual playhead continues from left to right. Reversed regions use the same prepared WAV for drag-and-drop and REAPER insertion. |
+| **Source-channel selection** | Choose which source channels to audition and include in the exported WAV. The selection is shared by local playback and export. |
+| **Native REAPER send** | Insert a local sound or prepared region at the edit cursor with the toolbar button or the `S` shortcut. Optional Auto-Focus brings REAPER forward after successful insertion. |
+| **Audition ergonomics** | Independent pitch and rate controls, gain display, pause/retrigger from the playback cue, and keyboard playback that remains available after interacting with transport controls. |
 
-![v1.0 sound details with embedded cover artwork / v1.0 声音详情与内嵌封面](resources/screenshot-artwork.png)
+Local waveform fades, reverse and channel selection are designed to leave source audio untouched. Processed selections are rendered to separate WAV files. Do not treat remote-stream editing as having identical capabilities to local audio.
 
-v1.0 details for the same search. The selected sound shows its embedded cover, description, and waveform next to the list.
+## Sound library features
 
-v1.0 同一搜索的详情。选中的声音在列表旁显示内嵌封面、描述和 Waveform。
+- **Search:** SQLite FTS5 indexing, up to 30 independent search tasks, folder and metadata filters, and four search scopes: Main fields, All, Path and Filename. Path search requires a prepared directory index.
+- **Formats:** scan and preview WAV/BWF, MP3, AIFF, FLAC, Ogg Vorbis and Ogg FLAC. Opus metadata can be probed separately, but Opus playback is not supported.
+- **Metadata:** read embedded BWF `bext`, iXML, INFO, ID3, XMP and Soundminer `SMED` metadata; maintain annotations, tags, favorites and library records. Rescanning retains user annotations.
+- **Audition:** waveform and spectral views, zoom, streaming decode, device-rate resampling, independent pitch and playback rate, and playback through WASAPI (optional ASIO) on Windows or CoreAudio on Apple Silicon macOS.
+- **Library management:** incremental scanning, backup and restore, integrity checks, repair moved files, batch annotations, JSONL/CSV exchange and vendor metadata import from CSV, TSV, TXT, XLS and XLSX with preview, match confirmation and rollback.
+- **Drag and drop:** export selected audio regions as WAV files for use in a DAW.
+- **Local or remote libraries:** work directly on a local database, or connect to a library server on a LAN or a properly secured public domain. In remote mode, searches use a local read-only snapshot and audio can be cached or read on demand.
+- **CLI:** `AudioLibCli` provides scanning, searching, library management and structured output for scripting.
 
-## AI search
+## Screenshots
 
-Desktop AI search shipped in [v1.0.0](https://github.com/Freedragonlancer/AudioLib-Explorer/releases/tag/v1.0.0) with up to five verified tags. Version 1.0.1 keeps up to six main tags, or eight main and source-layer tags together when useful layers have verified hits. Color and Main/Layer markers distinguish their roles. Search all searches the current set; auto-search remains limited to three tasks. The desktop provides the search interface; the current server can optionally relay provider requests, while `AudioLibCli` has no interactive AI search. Behavior and limits: [AI 智能搜索](doc/Rust_AI_Search.md). [Research and design](doc/AI_Keyword_Search_Design.md) keeps notes and concepts that 1.0 does not ship. The SVG wireframes in that note are not application screenshots.
+The images below are retained from the original project to illustrate the library and metadata workflow. They are not screenshots of the fork's latest audition theme.
 
-Turn AI on in the desktop search bar and describe the sound in 1–500 characters. **Tag生成 / Generate Tags** asks the offline lexicon, or a configured model, for plain-text keywords, then searches the current folder, scope and filters. Version 1.0.1 verifies up to twelve raw candidates and keeps at most six main queries, or eight main and layer queries together when useful layers have hits; main queries remain capped at six. Each query is one or two English words, and a space means AND. A verified single keyword is placed first when one exists. The tag text searches the current task. The tag **+** opens one new task with the same folder, scope and filters and does not call the model again. **Allow layers / 允许分层** starts checked and lets the model assess whether independent components such as impact, bass or debris would help. It expands to eight only when useful layers have verified hits; ordinary requests stay at six. Clear it to ask only for the main sound. **Search all / 查询全部** opens one task per verified tag, up to six without layers or eight total with layers, and rejects the whole batch when too few task slots remain. **Auto-search 3 tasks after generation / 生成后自动搜索 3 个任务** starts off and runs at most three recommendations when enabled.
+![Audio library search, keyword tags and waveform](resources/screenshot-main.png)
 
-Offline use needs no account, network or API key. The built-in lexicon is version `1.0.0-UCS8.2.1`: 431 keywords, 753 UCS 8.2.1 subcategories and 19 scene recipes. Offline search ranks those stored entries. A general language model runs only after you configure a cloud provider. Open **Settings → AI Search… / 设置 → AI智能搜索…** and choose **Local reference (offline) / 本地词表（离线）**.
+![Sound details and embedded cover artwork](resources/screenshot-artwork.png)
 
-A cloud model is optional. Add an HTTPS base URL, an API key and a model id. The model list can be fetched before the profile is saved. Protocols: OpenAI-compatible Chat, OpenAI Responses, Anthropic Messages, Gemini, Jev TypeSafe, OpenCode Go and DeepSeek. HTTP is allowed for an explicit loopback address; Magpie also supports an explicitly configured private-IP gateway. Server relay is optional and disabled by default, with an authenticated library-server connection and an explicit upstream allowlist. Windows stores the key with the current user's DPAPI. macOS and Linux keep it for the session. Version 1.0.1 removes the in-app monthly request limit and subscription fields; provider billing remains external. Jev selects among a bounded local candidate list and may answer uncertain. Its thresholds are application policy and were not calibrated on a sound library. The 1.0 release tests did not call a paid provider account.
+## Quick start
 
-The request sends the description, the selected prompt and a bounded reference excerpt. Audio, file paths and the open library's Metadata stay out unless you type them into the description or prompt. The model cannot send SQL or write the library.
+1. Build the current development branch using the instructions below, or check the [fork's releases](https://github.com/LucassoundBR/AudioLib-Explorer/releases) for packages when available.
+2. Extract the portable Windows package and launch `Start-AudioLibExplorer.cmd` or `AudioLibExplorer.exe`.
+3. Create or open a library database, add a folder containing your sounds, and scan it.
+4. Use the search bar and filters to find audio. Select a result to inspect its metadata and waveform, and press Space to audition it.
+5. Select the part you want, apply fades or reverse as needed, and drag the prepared WAV to your DAW or use **Send to REAPER**.
 
-1.0 leaves these for later: audio embeddings, understanding files that have no Metadata, OAuth and in-app subscription purchase, provider billing sync, persistent keys on macOS and Linux, a task for every layer, and a loop that rewrites queries from search results.
+Settings, caches and library data normally live in `%LOCALAPPDATA%\AudioLibExplorer\v1` on Windows and `~/Library/Application Support/AudioLibExplorer/v1` on macOS. Set `AUDIOLIB_DATA_DIR` to choose a separate data directory. Keep a backup of your database before upgrading across library-format versions.
 
-## AI 智能搜索
+## Send to REAPER (Windows)
 
-桌面端 AI 智能搜索随 [v1.0.0](https://github.com/Freedragonlancer/AudioLib-Explorer/releases/tag/v1.0.0) 发布，该正式版最多保留 5 个已核验标签。1.0.1 主声音标签最多 6 个；允许分层且有有效分层素材时，总计最多 8 个，主声音和分层标签以颜色及“主／层”标识区分。“查询全部”搜索当前整组标签，自动搜索仍最多 3 项。搜索入口在桌面端；当前服务端可按配置转发供应商请求，`AudioLibCli` 不提供交互式 AI 搜索。行为与限制见 [AI 智能搜索](doc/Rust_AI_Search.md)。[研究与设计](doc/AI_Keyword_Search_Design.md) 保留了 1.0 未交付的概念；其中的 SVG 线框不是应用截图。
+1. In AudioLib Explorer, choose **Settings → Export REAPER extension**.
+2. Close REAPER, then copy `reaper_audiolib_bridge.dll` into the `UserPlugins` directory inside REAPER's resource folder. Reopen REAPER.
+3. Keep one REAPER instance open, select exactly one destination track, and place the edit cursor.
+4. Select a sound in AudioLib Explorer, then press **S** or click **Send to REAPER**. A selected region is sent using its prepared WAV. For a server sound, select a region and wait for preparation.
+5. Enable **Auto-Focus** if you want REAPER to come forward after a successful insertion.
 
-在桌面搜索条打开 AI，用 1–500 个字符描述声音，再点 **Tag生成**。离线词表或已配置的模型给出纯文本关键词，再按当前目录、搜索范围和筛选做实际检索；1.0.1 从最多 12 条原始候选中保留有命中的查询：无有效分层时最多 6 条；有有效分层时主声音与素材层总计最多 8 条，主声音本身仍最多 6 条。每条是 1 或 2 个英文词，空格表示 AND。能核验出单词时把它放在第一位。点击标签正文在当前任务搜索；标签上的 **+** 用相同目录、范围和筛选新建一个任务，不再请求模型。**允许分层** 默认勾选，允许按声音设计需求评估冲击、低频、碎片等独立素材层；需要分层且素材层通过命中核验时才扩展到 8 条。普通需求仍最多 6 条；取消后只推荐主声音。**查询全部** 为每个已核验标签各建一个任务，无分层最多 6 个、有分层总计最多 8 个，任务名额不足时整批拒绝。**生成后自动搜索 3 个任务** 默认关闭，开启后仍最多搜索前 3 项。
+The native extension uses REAPER's plug-in API. An insertion is grouped into one undo step and preserves the edit cursor. AudioLib retains rendered files referenced by REAPER; the DAW's media-copy preferences determine whether the project keeps its own copy. If an insertion cannot be confirmed, check the project before attempting it again.
 
-离线词表版本 `1.0.0-UCS8.2.1`，含 431 条关键词、753 条 UCS 8.2.1 子类和 19 个场景配方，按条目排序，不是通用语言模型，也不需要账号、网络或 API Key。在 **设置 → AI智能搜索…** 选择 **本地词表（离线）**（英文界面为 **Local reference (offline)**）。
+[REAPER integration guide](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Rust_Reaper_Integration.md) · [Waveform fade design and validation](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Rust_Waveform_Fade_Design.md)
 
-云端模型可选。需要自行填写 HTTPS 地址、API Key 和模型 ID；保存配置前可以获取模型列表。协议包括 OpenAI 兼容 Chat、OpenAI Responses、Anthropic Messages、Gemini、Jev TypeSafe、OpenCode Go 和 DeepSeek。HTTP 允许显式 loopback，Magpie 另支持明确配置的私网 IP 网关。服务端转发可选且默认关闭，需要音库服务器认证和明确的上游允许列表。Windows 用当前用户 DPAPI 保存密钥；macOS 与 Linux 只在本次会话保留。1.0.1 移除应用内月请求限制和订阅字段，供应商账单仍由供应商管理。Jev 只在有限的本地候选中选择，也可以返回不确定。接受阈值是应用策略，尚未用音效库校准。1.0 的发布验收没有调用付费供应商账户。
+## AI-assisted keyword search
 
-请求只包含描述、所选提示词和有限参考摘录。除非写进描述或提示词，否则不发送音频、文件路径或当前音库 Metadata。模型不能提交 SQL，也不能写入资料库。
+Describe a sound in plain language and let the desktop app turn the description into verified English keyword searches for the current library, scope and filters. This is keyword and metadata search, not audio-content recognition.
 
-1.0 尚未包含：音频 embedding、理解没有 Metadata 的文件、OAuth 与应用内购买订阅、同步供应商账单、macOS/Linux 持久密钥、为每一素材层自动建任务，以及根据检索结果自动改写查询。
+- **Offline reference:** a built-in UCS-based keyword lexicon works without a network connection, account or API key.
+- **Optional model provider:** configure your own supported endpoint, model and API key. Provider billing is separate from AudioLib Explorer.
+- **Search layers:** distinguish the main sound from potentially useful components, such as impacts or debris. Candidate keywords are checked against library results before being offered as search tasks.
+- **Privacy:** the model receives the description, selected prompt and a bounded reference excerpt. Audio files, file paths and library metadata are not sent unless included manually in the prompt. The model cannot execute SQL or write to your library.
 
-AudioLib Explorer is a fast, local-first sound-effects library manager written in Rust with a [Slint](https://slint.dev) desktop UI. It indexes WAV/BWF, MP3, AIFF, FLAC and Ogg libraries into SQLite (FTS5), previews sounds through WASAPI (optionally ASIO) on Windows, and can browse a remote library served by `audiolib-server`. The macOS arm64 client uses CoreAudio. Version 0.8.4 added Linux x64 server and Docker amd64/arm64 deliverables. This README describes the current development source; published packages retain the features and identity of their own release tag.
+See the [AI search documentation](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Rust_AI_Search.md) for configuration and limits.
 
-- **Published release:** [v1.0.1](https://github.com/Freedragonlancer/AudioLib-Explorer/releases/tag/v1.0.1), published 2026-11-14 11:22:02 UTC (19:22:02 UTC+8). Seven accepted packages come from final main/tag `21a0e1c`; fourteen online assets and checksum bodies, fixed-install synchronization and platform limits are recorded in the [1.0.1 release record](doc/Rust_Release_1.0.1.md). The earlier [v1.0.0](https://github.com/Freedragonlancer/AudioLib-Explorer/releases/tag/v1.0.0) payloads retain source `1fc6f825` and their [original release record](doc/Rust_Release_1.0.0.md).
-- **HTTP API:** `/api/v1/` for library/audio operations; `/api/vendor-import/` for managed vendor import
-- **Database schema:** ordinary local writers use 8; explicit server migration can publish 9. Known complete schema 3–9 snapshots are readable only after format validation.
-- **Writable library format:** base formats are `ale-s8-cld1-t3-m2-p1-a1` locally and `ale-s9-cld1-t3-m2-p1-a1-sd1` for the dedicated server writer. The first successful extended-source write atomically enables required `audio_sources:1` and the corresponding `-af1` format; older clients must upgrade, as described in the [compatibility contract](doc/api/Library_Migration_Compatibility.md). Client snapshots stay read-only. Shared albums and original Metadata JSON TEXT are retained; Metadata compression is deferred, while snapshot transport uses zstd.
-- **License:** [GPL-3.0-only](LICENSE)
+## Platforms and build from source
 
-The program version is read from the workspace `Cargo.toml` and is shared by the client, CLI and server. Current formats are defined by the [compatibility catalog](crates/audiolib-core/src/compatibility.rs); the [historical schema v6 contract](doc/api/Schema_V6_Iteration.md) describes the earlier format.
+| Component | Supported target |
+| --- | --- |
+| Desktop client | Windows x64; Apple Silicon macOS (upstream-supported client) |
+| REAPER native integration | Windows |
+| Library server | Windows x64, macOS arm64, Linux x64; Docker amd64 and arm64 |
 
-## Download / Install
+The fork's customization work is focused on Windows. Availability of a build target in upstream source does not constitute testing of the fork on that platform.
 
-Prebuilt packages are published on [GitHub Releases](https://github.com/Freedragonlancer/AudioLib-Explorer/releases). From 0.8.5, each Release ships seven archives and their matching `.sha256` files (fourteen assets), adding the Windows x64 server. Version 0.8.4 retains six archives/twelve assets; version 0.8.3 retains three packages/six assets; releases through 0.8.2 retain two packages/four assets:
-
-| Package | Asset | Auto-update |
-|---|---|---|
-| Windows x64 desktop client (portable) | `AudioLibExplorer-<tag>-win-x64-portable.zip` | Yes, in-app prompt |
-| macOS arm64 desktop client (`.app` ZIP, from 0.8.3) | `AudioLibExplorer-<tag>-macos-arm64.zip` | Manual installation/update initially |
-| macOS arm64 server | `AudioLibServer-<tag>-macos-arm64.tar.gz` | Yes, via the admin page (also for self-built macOS arm64) |
-| Windows x64 server (from 0.8.5) | `AudioLibServer-<tag>-win-x64.zip` | Yes, via the server admin page; program directory must be writable. Explicit configuration is required; see setup below |
-| Linux x64 server | `AudioLibServer-<tag>-linux-x64.tar.gz` | Yes, via the admin page |
-| Docker linux/amd64 | `AudioLibServer-<tag>-docker-linux-amd64.tar.gz` | Load and recreate the container |
-| Docker linux/arm64 | `AudioLibServer-<tag>-docker-linux-arm64.tar.gz` | Load and recreate the container |
-
-Windows server packages start with 0.8.5; see [Windows server release](doc/Rust_Windows_Server_Release.md). Standalone Linux arm64 server packages are not published; build them from source (see [Build](#build)). Docker images are supplied as offline archives; verify SHA256 and use `docker load`. See [Linux and Docker delivery](https://github.com/Freedragonlancer/AudioLib-Explorer/blob/main/doc/Rust_Linux_Docker_Release.md). Tags with a `-beta.N` or `-rc.N` suffix are pre-releases.
-
-### Windows client
-
-1. Download `AudioLibExplorer-<tag>-win-x64-portable.zip` and its `.sha256` from the Releases page.
-2. Verify the checksum and compare it with the value in the `.sha256` file:
-
-   ```powershell
-   Get-FileHash .\AudioLibExplorer-<tag>-win-x64-portable.zip -Algorithm SHA256
-   ```
-
-3. Extract the ZIP to a folder of your choice and start `Start-AudioLibExplorer.cmd` (or `AudioLibExplorer.exe`). No installer is needed; settings and libraries live in `%LOCALAPPDATA%/AudioLibExplorer/v1`, outside the program folder.
-
-### macOS client (Apple Silicon)
-
-The Mac client is an arm64 `AudioLib Explorer.app` bundle. Verify `AudioLibExplorer-<tag>-macos-arm64.zip.sha256`, extract the ZIP and install the app manually. Close the app normally before replacing an earlier bundle; keep its existing data directory and libraries. See the [Mac client guide](https://github.com/Freedragonlancer/AudioLib-Explorer/blob/main/MACOS_README.md).
-
-The initial distribution plan uses ad-hoc signing and has no Apple notarization. Native signing, isolated startup and package checks must pass on a Mac before publication; these checks are not implied by the Windows validation results. Mac client updates are manual in this release.
-
-## Server deployment
-
-Release packages include macOS arm64, Linux x64 and Windows x64 servers, plus Docker linux/amd64 and linux/arm64 offline images. The server requires `--config <path>` or `AUDIOLIB_SERVER_CONFIG`; it does not discover a default configuration or create a library.
-
-### Windows server
-
-Verify `AudioLibServer-<tag>-win-x64.zip` against its `.sha256`, then extract it to a writable program directory. The selected recommended configuration/data directory is `%ProgramData%\AudioLibServer`, separate from the program directory; create it explicitly. From the extracted package, copy the example on first setup:
-
-```powershell
-$serverData = Join-Path $env:ProgramData 'AudioLibServer'
-New-Item -ItemType Directory -Path $serverData -Force | Out-Null
-$serverConfig = Join-Path $serverData 'config.toml'
-if (!(Test-Path -LiteralPath $serverConfig)) {
-    Copy-Item -LiteralPath .\server\audiolib-server\config.example.toml -Destination $serverConfig
-}
-```
-
-Edit that configuration before starting: replace the Unix `library_db` and `[[roots]].server_path` examples with the existing Windows database and real audio directories. Use TOML literal strings for Windows paths, for example `library_db = 'C:\ProgramData\AudioLibServer\library.db'` and `server_path = 'D:\Sounds'`. Keep any existing configured library and data paths when upgrading. Optional server-transcoded FLAC previews (`/audio/{id}/preview?codec=flac`) need a separate ffmpeg installation and an absolute path such as `ffmpeg_path = 'C:\Tools\ffmpeg\bin\ffmpeg.exe'`; the default is the macOS Homebrew path `/opt/homebrew/bin/ffmpeg`. Without ffmpeg, that transcoding endpoint returns 503 `TRANSCODER_UNAVAILABLE`. Native FLAC/Vorbis playback through direct streams uses the bundled decoder; it does not require ffmpeg.
-
-Start with the explicit configuration:
-
-```powershell
-.\audiolib-server.exe --config $serverConfig
-```
-
-Server updates use its admin page and require a writable program directory. The desktop client updater does not update the server. Windows service registration is not included in this ZIP; see [Windows server release](doc/Rust_Windows_Server_Release.md).
-
-### macOS server
-
-On the Mac:
+Clone the active branch:
 
 ```sh
-shasum -a 256 -c AudioLibServer-<tag>-macos-arm64.tar.gz.sha256
-tar -xzf AudioLibServer-<tag>-macos-arm64.tar.gz
+git clone --branch codex/v1.1.3-lucas https://github.com/LucassoundBR/AudioLib-Explorer.git
+cd AudioLib-Explorer
 ```
 
-Then copy `server/audiolib-server/config.example.toml` (also included in the package) to a config file and set the library roots, `library_db` (the database must already exist; the server never creates a library, so create it first with `AudioLibCli db create`) and `bind` (listen address and port, default `0.0.0.0:8790`). The server has no port flag; it only takes `--config <path>` (or the `AUDIOLIB_SERVER_CONFIG` environment variable).
-
-Register it as a LaunchAgent based on [`server/deploy/launchd/io.github.audiolib.server.plist.example`](server/deploy/launchd/io.github.audiolib.server.plist.example):
-
-- `EnvironmentVariables` must set `AUDIOLIB_LAUNCHD_LABEL` to exactly the same value as `Label`, and `KeepAlive` must be enabled; otherwise the service is not relaunched after an automatic update.
-- The example runs `audiolib-launcher /bin/sh run.sh`. Create `run.sh` yourself: it reads the token from a file with `chmod 600` permissions, exports `AUDIOLIB_SERVER_TOKEN` and `exec`s `audiolib-server --config <config.toml>` (see the comment in the plist). Without the launcher, drop the first `ProgramArguments` entry.
-
-Check it with `GET /api/v1/health` (for example `curl http://<server-host>:8790/api/v1/health`); library/audio routes use `/api/v1/` (bare `/health` returns 404), while managed vendor imports use `/api/vendor-import/`.
-
-If the library is on an external or network volume, click Allow when macOS asks, or grant `audiolib-server` in System Settings → Privacy & Security → Full Disk Access. The release package does not include a launcher. To avoid granting access again after each binary swap, you can optionally build [`server/launcher`](server/launcher/README.md) from source (`server/launcher/build.sh`), make it the first `ProgramArguments` entry and grant the permission to the launcher instead. Full details: [server/README.md](server/README.md) and [server/deploy/README.md](server/deploy/README.md).
-
-**Let an AI coding agent deploy it.** The simplest route is to give this repository (or this README) to an AI coding agent such as Cursor, Claude Code or Codex running on the server machine, for example:
-
-```text
-Deploy the AudioLib Explorer server on this Mac using https://github.com/Freedragonlancer/AudioLib-Explorer.
-Download the latest AudioLibServer-<tag>-macos-arm64.tar.gz and its .sha256 from GitHub Releases and verify the checksum.
-Follow server/README.md and server/deploy/README.md. In config.toml set my library root to <library folder>,
-set `bind` to an unused port (the server has no port flag, only --config), and make sure `library_db` points to an existing database.
-Register it as a launchd service that starts at boot, based on server/deploy/launchd/io.github.audiolib.server.plist.example:
-AUDIOLIB_LAUNCHD_LABEL must equal Label exactly and KeepAlive must be enabled; create run.sh that reads the token
-from a chmod 600 file and execs audiolib-server --config <config.toml>; drop the audiolib-launcher entry if no launcher is built.
-Confirm GET http://<server-host>:<port>/api/v1/health returns ok. Do not commit or print tokens.
-```
-
-### Linux server and Docker
-
-Verify `AudioLibServer-<tag>-linux-x64.tar.gz` and extract it. `audiolib-server` and `audiolib-migrate` are at the archive root. Copy `server/audiolib-server/config.example.toml`, set `library_db` to an existing database, set each `[[roots]].server_path`, and set `bind` to the listen address. The example systemd unit is [`server/deploy/systemd/audiolib-server.service`](server/deploy/systemd/audiolib-server.service): user `audiolib`, token in `/etc/audiolib/audiolib.env`, config `/etc/audiolib/config.toml`. Its sandbox allows writes under `/var/lib/audiolib` and read-only access to `/srv/audiolib/music`; another path needs an override. Standalone Linux arm64 archives are not published.
-
-Docker releases use `AudioLibServer-<tag>-docker-linux-amd64.tar.gz` and `AudioLibServer-<tag>-docker-linux-arm64.tar.gz`. Verify the `.sha256`, `docker load` the image, and recreate the container from [`server/deploy/docker/docker-compose.release.yml`](server/deploy/docker/docker-compose.release.yml). Place an existing `library.db` at `/data/library.db` first. The image config uses `auth_mode = "all"`, `trust_lan_peers = false` and `manage_mode = "off"`, so set `AUDIOLIB_SERVER_TOKEN` and mount your own config when clients should scan. In-container updates are disabled; replace the image. The image health check calls `/api/v1/health` and requires `"status":"ok"`.
-
-### Upgrade, health and a client
-
-Stop the process after scans drain. Keep the config, library, tokens and audio directories. Native Windows, macOS arm64 and Linux x64 servers update from the admin page once the 0.9 layout (`audiolib-server` beside `audiolib-migrate`) is installed; the program directory must be writable. The first move off a pre-0.9 package is a manual extract, because that updater rejects the added migrator. Docker upgrades replace the image and keep the data volume.
-
-0.9.6 retains the existing write-target schemas 8/9; the first successful extended-source write enables AF1, so upgrade clients before scanning new formats. Schema 9 is explicit: `audiolib-migrate status --db /path/to/library.db`, then `audiolib-migrate start --db /path/to/library.db` (`pause`, `resume`, `cancel` and `rollback` use the same `--db`). The tool keeps `audiolib-rollback-mig9-*.db` beside the library. Replacing the binary does not downgrade schema 9. Full steps: [Server deployment](doc/Server_Deployment.md).
-
-`GET /api/v1/health` needs no token and returns HTTP 200. `"status":"ok"` means the library is open; `"starting"` means other routes answer 503 `UNAVAILABLE`; `"error"` means open failed and the process keeps retrying. Bare `/health` is 404.
-
-```sh
-curl -fsS "http://<server-host>:<port>/api/v1/health"
-```
-
-In the desktop client open **Manage sound library** (Ctrl+D), add a server at `http://<server-host>:<port>` or `https://audiolib.example.com`, test the connection, then sync. A LAN-direct client can omit the token when `auth_mode` is `external`. Search uses the local snapshot.
-
-## Managing sound libraries on the server
-
-The server indexes one library. Add a root in `[[roots]]`, on the LAN admin page, or in the client's **Manage sound library** page (**+ Add sound root**) when `manage_mode` allows it. Removing a root deletes indexed records and leaves the audio files in place. Use an incremental scan for new and changed files; a clean full scan also marks files that are gone. The same scan imports sidecar CSV/TSV/XLS/XLSX Metadata, including a sheet that lives in `{stem}--Docs` or `{stem}--Sounds*` and matches WAV files in same-stem sibling directories. Clients see new rows after the snapshot sync. Embedded covers are requested separately and are not stored in the snapshot. A per-file failure such as `Audio: Truncated WAV chunk …` or `Audio: Unsupported Ogg audio identification packet` is kept on the scan and stops that full scan from marking other files missing.
-
-Steps, sibling-directory rules and troubleshooting: [Managing sound libraries on the server](doc/Server_Library_Guide.md).
-
-## Features
-
-- Up to 30 independent search-task tabs (limit adjustable in Appearance; existing saved limits are retained), with separate folders, filters and list state, personal saved searches and restored sessions. Overflow arrows keep the new-task button visible. See [Search Tasks](https://github.com/Freedragonlancer/AudioLib-Explorer/blob/main/doc/Rust_Search_Tasks.md).
-- Incremental and full folder scans for WAV, FLAC, Ogg Vorbis and OGA/Ogg FLAC. WAV Metadata includes BWF `bext`, iXML, INFO, ID3, XMP and Soundminer SMED read-only compatibility; bounded Vorbis extraction retains Chinese text and repeated values. Rescans preserve user annotations. Source audio files are never modified. OpusTags can be probed separately, but `.opus` is not scanned by default and Opus playback is unsupported.
-- Four search scopes: **Main fields** searches filenames and Metadata; **All** also includes directory names; **Path** searches directory names and ancestors; **Filename** restricts the search to filenames. Path needs a prepared directory index; without one, All uses Main fields. SQLite FTS5 supports letter fragments of at least two characters (`expl`, `plos` and `sion` match `explosion`), Chinese segmentation (jieba-rs) and tag/category filters. The performance target remains **P95 latency <500ms for 1M+ records**.
-- Desktop AI search, shipped in v1.0.0: an offline keyword, UCS and recipe lexicon, or an optional model you configure, then the same FTS5 search. See [AI search](#ai-search).
-- Vendor Metadata import in local and server modes: CSV/TSV/TXT/XLS/XLSX parsing, mapping previews, explicit ambiguous-match confirmation, recoverable commits and rollback. Server sources can be uploaded tables or a relative directory under a configured server root. Original embedded Metadata and user annotations are preserved. See the [managed server preview API](doc/api/README.md#vendor-import-preview).
-- Playback with streaming decode, device-rate resampling, waveform and spectral views, independent pitch/rate audition (SoundTouch), WASAPI and optional ASIO output.
-- Library management: add folders, repair moved or renamed files, batch annotations, backup/restore, integrity checks, JSONL/CSV exchange.
-- Command-line tool `AudioLibCli` (JSON/table/CSV output, library management, remote playback control of a running desktop instance).
-- Server mode: `server/audiolib-server` exposes one library over `/api/v1/` (snapshots, range streaming, previews, waveforms, token authentication, LAN-only admin page). The client opens a validated read-only snapshot; annotations and management writes use identity-bound HTTP requests. Tested older servers (0.4.11 and 0.5.0) remain readable.
-- Bilingual (Chinese/English) user interface.
-
-Plan an explicit server schema-8→9 migration during a maintenance window. Modern clients can read native9 snapshots; the default-enabled `legacy_snapshot_enabled` transition can serve older readers a separate WAV-only schema-8 snapshot. These older peers still cannot write the schema-9 source. Disabling the transition requires them to upgrade and preserves their last valid offline cache. Real library writes always require a compatibility catalog supporting the actual complete source format. Playback history stays on each client. See [server-mode compatibility](doc/Rust_Remote_Mode.md#sync-and-the-snapshot-cache) and the [historical v6 contract](doc/api/Schema_V6_Iteration.md).
-
-## Build
-
-Windows client requirements: MSVC build tools and the Rust toolchain `1.97.1-x86_64-pc-windows-msvc`. `rust-toolchain.toml` pins only the version `1.97.1`; the Windows MSVC target comes from `.cargo/config.toml`. If your machine's default toolchain is GNU, select the MSVC toolchain explicitly (for example `cargo +1.97.1-x86_64-pc-windows-msvc build ...`); otherwise the build fails with `can't find crate for std`. ASIO builds additionally need LLVM (libclang) and use the pinned, hash-verified Steinberg ASIO SDK (downloaded by `tools/prepare-asio.ps1`).
+For Windows, install the Rust toolchain specified in `rust-toolchain.toml` (1.97.1 for the current branch) and the MSVC C++ build tools. From PowerShell 7.3 or newer, build and package a portable client without ASIO:
 
 ```powershell
-# Build once with verified ASIO support, then package (dist/latest/portable).
-./tools/build-release.ps1
+./tools/build-release.ps1 -WithoutAsio
 ./tools/package-portable.ps1 -SkipBuild
 ```
 
-The release script builds only the desktop/CLI binaries. To deliver without ASIO, pass `-WithoutAsio` to both commands and the portable validator. For a tagged Windows package, the compatibility entry point `tools/ci-release.ps1 -Tag <tag>` can replace those two commands; it records runtime validation as `not-run`. Run the full portable acceptance once afterward, then follow the [fixed local installation workflow](AGENTS.md#mandatory-local-application-delivery-and-release-installation). Server packaging uses `tools/build-server-release.ps1` and its platform packager.
+For an ASIO-enabled build, omit `-WithoutAsio` and follow the ASIO SDK and LLVM/libclang setup in the build documentation. The portable Windows package runs without Python.
 
-For tagged local delivery, `pwsh tools/release-pipeline.ps1 -Action Run -Tag <tag>` combines preflight, build, package, portable acceptance and fixed local installation. It emits short JSON status, keeps full logs on disk and resumes valid stages. Preview with the default `Plan` action; select source checks by actual change scope. Native server/Mac and read-only asset-verification plans are described in the [release pipeline guide](https://github.com/Freedragonlancer/AudioLib-Explorer/blob/main/doc/Rust_Release_Pipeline.md).
-
-Windows managed checks/builds now use `%LOCALAPPDATA%/AudioLibExplorerBuild/<checkout-hash>/target` on the local fixed disk, including temporary compiler files; an explicit `CARGO_TARGET_DIR` takes precedence. Successful checks/builds automatically remove compilation intermediates while keeping final executables. Release pipelines defer cleanup until delivery succeeds, and failures retain diagnostic caches. Use PowerShell 7.3+; `-CleanBuildArtifacts:$false` retains caches for repeated development runs. Removing dependency caches makes the next compilation slower. The standalone cleaner still previews a 40 GiB debug budget by default; packages, installations, SDKs and user data are retained. See [build cache maintenance](https://github.com/Freedragonlancer/AudioLib-Explorer/blob/main/doc/Rust_Build_Cache.md).
-
-Build the Mac client on an Apple Silicon Mac with Xcode command-line tools, the pinned native Rust toolchain and PowerShell 7.3 or newer. Use a clean checkout of the intended release tag (`v0.9.6`, commit `4606291`, in this example):
-
-```powershell
-$releaseCommit = (git rev-parse HEAD).Trim()
-$buildProof = Join-Path ([IO.Path]::GetTempPath()) ('audiolib-mac-build-' + [guid]::NewGuid().ToString('N') + '.json')
-pwsh ./tools/build-macos-client.ps1 -ExpectedCommit $releaseCommit -ReportPath $buildProof
-pwsh ./tools/package-macos-client.ps1 -Tag v0.9.6 -ExpectedCommit $releaseCommit -BuildReport $buildProof -ValidateRuntime
-```
-
-Run the Mac packaging command in a logged-in desktop session to complete structural and native acceptance together once. If that session is unavailable, omit `-ValidateRuntime` and complete runtime acceptance later. Run `validate-macos-client.ps1` separately only if runtime acceptance was deferred, artifacts changed or a different host must verify them; see the [Mac client guide](https://github.com/Freedragonlancer/AudioLib-Explorer/blob/main/MACOS_README.md). Structural checks alone record runtime validation as `not-run`.
-
-Platforms without a prebuilt standalone server package (Windows before 0.8.5, Linux arm64, other architectures) can build the server from source with Rust; it does not need audio playback support. Official Windows x64, macOS arm64 and Linux x64 server packages support updates through the admin page. Standalone Linux arm64 builds require manual updates; Docker deployments replace the image. Because the repository's `.cargo/config.toml` defaults to a Windows target, `--target` is required (`--target <your-target>`, or the host target as below). On Linux, install the build dependencies first with `sudo apt-get install -y build-essential pkg-config clang libclang-dev`; the binary is written to `target/<target>/release/audiolib-server`:
-
-```sh
-cargo build --release -p audiolib-server --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
-```
-
-Development checks (example for a database search change; select the affected package and test target):
-
-```powershell
-cargo fmt --all -- --check
-cargo clippy -p audiolib-db --all-targets --locked -- -D warnings
-cargo test -p audiolib-db --test search_fragments --locked
-```
-
-Documentation-only changes need a diff/link review and `git diff --check`. UI text/layout changes need compilation and a focused visual check. Stable, unaffected modules reuse their passing baseline and stay out of routine regressions. Select packages explicitly with `./tools/check-local.ps1 -Package <packages>`; for one package, add `-Lib`, `-Bin <name>` or `-Test <integration-target>` and optionally `-TestFilter <substring>` to run only affected tests. Use `-Workspace` only for broad/uncertain impact; omitting the scope fails before work starts. `-Asio` selects the Windows release features for that single pass. Check non-ASIO conditional code separately only when the change affects it. Reuse passing results while relevant source, dependencies, features, toolchain and environment remain unchanged. Run subsystem regressions and performance measurements when their behavior is affected. See [validation scope](AGENTS.md#development-checks-by-change-scope), [stable-module selection](doc/Testing_Strategy.md#稳定模块的回归精简) and [stage responsibilities](doc/Testing_Strategy.md#本地验证与云端最小检查).
-
-Daily code work finishes after the scoped development checks; the release build/package/portable acceptance/install sequence runs on an explicit local tryout, delivery or publication request. Risk-triggered regressions may still require a current executable or package, without triggering installation or deployment. Use an isolated development build for changed UI interactions. `check-local.ps1 -Stage Tests` runs another selected test without repeating still-valid format/Clippy checks; `-Stage Clippy` runs only strict static checks. The default remains `-Stage All`, and omitted stages are reported as `not-requested`. See [daily completion criteria](doc/Testing_Strategy.md#日常开发的完成条件).
-
-For a requested fast local tryout, select `tools/release-plans/windows-local.json` with the existing release pipeline. It skips ZIP compression, keeps full portable acceptance and installs into `local_release/`; valid stages resume without repeating work. See [fast local acceptance](doc/Rust_Release_Pipeline.md#本地快速验收) for commands and source identity requirements.
-
-## Usage
-
-### Desktop client and CLI
-
-```powershell
-cargo run -p audiolib-desktop
-cargo run -p audiolib-cli -- scan "D:/Sounds" --full
-cargo run -p audiolib-cli -- search "explosion" --format table
-cargo run -p audiolib-cli -- stats
-```
-
-User settings, logs, caches and the library database live in `%LOCALAPPDATA%/AudioLibExplorer/v1`; set `AUDIOLIB_DATA_DIR` to use an isolated directory. In the Data source window, choose server mode and enter the server address (for example `https://audiolib.example.com:8443` or `http://<server-host>:8790`) and an access token if the server requires one. See [Remote mode](doc/Rust_Remote_Mode.md) and [library management](doc/Rust_Library_Management.md).
-
-### Server
-
-```sh
-cp server/audiolib-server/config.example.toml /etc/audiolib/config.toml   # edit roots and database path
-audiolib-server --config /etc/audiolib/config.toml
-```
-
-**Deployment & usage guide:** [Server deployment](doc/Server_Deployment.md) and [Managing sound libraries on the server](doc/Server_Library_Guide.md). Platform units and the admin page remain in [server/README.md](server/README.md) and [server/deploy/README.md](server/deploy/README.md). The HTTP contract is [doc/api/README.md](doc/api/README.md). For internet access put the server behind a TLS reverse proxy and use tokens.
-
-## Versioning
-
-Program SemVer (workspace `Cargo.toml`, shared by client, CLI and server), HTTP API version (`/api/v1/`) and database schema (`SCHEMA_VERSION`, currently 8) are independent. The compatibility catalog and complete feature/format descriptor determine supported operations; a schema number alone never grants compatibility. Only the exact current target is writable; recognized schema 3–7 formats require validation and migration to that target before writing. See the [historical migration compatibility design](doc/api/Library_Migration_Compatibility.md) for the migration safeguards and the [compatibility catalog](crates/audiolib-core/src/compatibility.rs) for current formats. A schema change requires at least a MINOR program bump. Release tags are `vX.Y.Z`, `vX.Y.Z-beta.N` or `vX.Y.Z-rc.N` and must match `Cargo.toml` (ignoring the suffix). Tags with a suffix are automatically published as pre-releases; the Release title is always `AudioLib Explorer <tag>` (for example `AudioLib Explorer v0.6.5`); `tools/check-release.ps1` enforces the policy. Details: [doc/Rust_Versioning.md](doc/Rust_Versioning.md).
-
-## Releases and CI
-
-The source development version is declared in the workspace `Cargo.toml`. Release availability and installed versions must be checked separately.
-
-The Windows desktop client and supported server builds check GitHub Releases in the background on each normal startup. Confirm an available update in the desktop prompt or server admin page to download, verify and deploy it after work drains. The initial macOS desktop client uses manual updates. Stable and beta installations keep separate update channels; libraries and preferences remain outside the update payload. See [automatic updates](doc/Rust_Auto_Update.md) for channels, package metadata and deployment details.
-
-Publish the exact version-dependent package/checksum set in the [release policy](doc/Rust_Versioning.md#规则). Linux arm64 native packages are used internally for Docker validation; Docker updates replace the image.
-
-GitHub Actions run one format-only Linux job on relevant `main`, `beta` and `codex/**` pushes and all pull requests. Pure documentation/screenshot pushes are skipped; every PR reports the required `Linux (fmt)` check. Rust tests, Clippy, UI/server startup checks, regressions and performance measurements run locally. Build/package each release payload once from its final main/tag identity, validate it locally, then publish with `tools/release-create.sh <tag> <assets...>` (or `gh release upload`). `.github/workflows/release.yml` is an optional manually triggered (`workflow_dispatch`), read-only verifier of release identity, exact asset names and SHA256. It never builds, creates or uploads anything and does not repeat runtime acceptance. Tag pushes do not start any workflow.
-
-Portable payloads use `tools/portable-files.json` and fresh staging. Generated local reports, user screenshots and runtime state are excluded. Release builds remap compiler paths, and `tools/validate-package-privacy.ps1` checks the payload and public report schema before publication. These checks do not remove information from already published Git history or releases.
+Build a server from the appropriate target using the repository's server tooling; configure it with a library database, media roots and authentication before exposing it outside the local machine. For internet access, use TLS and secure credentials rather than exposing an unprotected server.
 
 ## Documentation
 
-Most documents under `doc/` are currently written in Chinese (for example the [versioning policy](doc/Rust_Versioning.md), [architecture](doc/Rust_Architecture.md) and [validation notes](doc/Rust_Validation.md)); English versions will be added over time. The [documentation index](doc/INDEX.md) separates current guides from historical design notes. Repository conventions for contributors are in [AGENTS.md](AGENTS.md).
+The following guides refer to the development branch; some inherited technical guides are written in Chinese.
 
-## License
+| Topic | Guide |
+| --- | --- |
+| Windows portable client | [Portable client guide](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/PORTABLE_README.md) |
+| Apple Silicon macOS | [macOS guide](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/MACOS_README.md) |
+| Search tasks | [Search tasks](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Rust_Search_Tasks.md) |
+| Library management | [Library management](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Rust_Library_Management.md) |
+| Remote libraries | [Remote mode](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Rust_Remote_Mode.md) |
+| Server setup | [Server deployment](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Server_Deployment.md) |
+| HTTP API | [API reference](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/api/README.md) |
+| Build and release | [Release pipeline](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/Rust_Release_Pipeline.md) |
+| Database compatibility | [Migration and compatibility](https://github.com/LucassoundBR/AudioLib-Explorer/blob/codex/v1.1.3-lucas/doc/api/Library_Migration_Compatibility.md) |
 
-AudioLib Explorer is free software licensed under the GNU General Public License, version 3 only. See [LICENSE](LICENSE). Third-party components and their licenses are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+## Credits and license
+
+AudioLib Explorer is a fork of [Freedragonlancer/AudioLib-Explorer](https://github.com/Freedragonlancer/AudioLib-Explorer). Thanks to the original author and upstream contributors for the audio library engine, desktop application, server and continued development. The LucassoundBR fork adds workflow and interface changes for sound design and REAPER.
+
+Distributed under the [GNU General Public License v3.0 only](LICENSE). See [THIRD_PARTY.md](THIRD_PARTY.md) for third-party notices. AudioLib Explorer is not affiliated with Soundminer, Soundly or Cockos REAPER.
